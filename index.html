@@ -47,6 +47,57 @@
   <!-- PDF.js -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 
+  <!-- Firebase SDKs for Real-time Print Inbox -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, collection, addDoc, deleteDoc, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'lotus-scan-to-print';
+    const defaultFirebaseConfig = {
+      apiKey: "AIzaSyDBdIouiuN_ooroe6klPBGMacXpSoeNcLA",
+      authDomain: "lotus-scan-to-print.firebaseapp.com",
+      projectId: "lotus-scan-to-print",
+      storageBucket: "lotus-scan-to-print.firebasestorage.app",
+      messagingSenderId: "1004130986981",
+      appId: "1:1004130986981:web:6468d6bf03283f17d49d0c"
+    };
+    const rawConfig = typeof __firebase_config !== 'undefined' ? __firebase_config : null;
+    window.__fbReady = false;
+    window.__fbDb = null;
+    window.__fbAuth = null;
+    window.__fbUser = null;
+    window.__fbAppId = appId;
+    window.__fbFns = { collection, addDoc, deleteDoc, doc, onSnapshot };
+
+    async function initCloudSync() {
+      try {
+        const firebaseConfig = rawConfig ? JSON.parse(rawConfig) : defaultFirebaseConfig;
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        window.__fbDb = db;
+        window.__fbAuth = auth;
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          const cred = await signInWithCustomToken(auth, __initial_auth_token);
+          window.__fbUser = cred.user;
+        } else {
+          const cred = await signInAnonymously(auth);
+          window.__fbUser = cred.user;
+        }
+        window.__fbReady = true;
+        if (typeof window.startRealtimeInboxListener === 'function') {
+          window.startRealtimeInboxListener();
+        }
+      } catch (err) {
+        console.error('Cloud sync init error:', err);
+      }
+    }
+
+    initCloudSync();
+  </script>
+
   <style>
     body {
       font-family: 'Inter', 'Noto Sans Devanagari', sans-serif;
@@ -906,6 +957,12 @@
     }
 
     function deleteJob(id) {
+      const target = jobs.find(j => j.id === id);
+      if (target && target.cloudDocId && window.__fbReady && window.__fbUser && window.__fbDb) {
+        const { doc, deleteDoc } = window.__fbFns;
+        deleteDoc(doc(window.__fbDb, 'artifacts', window.__fbAppId, 'public', 'data', 'print_jobs', target.cloudDocId))
+          .catch(err => console.error('Cloud delete error:', err));
+      }
       jobs = jobs.filter(j => j.id !== id);
       if (activeJobId === id) {
         activeJobId = jobs.length ? jobs[0].id : null;
@@ -916,85 +973,88 @@
       showToast('जॉब इनबॉक्समधून काढला आहे.', 'info');
     }
 
-    // ==================== CONTROLS & BILLING ====================
-    function setAdminPrintMode(mode) {
-      adminPrintMode = mode;
-      activeFilter = mode === 'bw' ? 'bw' : 'original';
-      const job = jobs.find(j => j.id === activeJobId);
-      if (job) job.printMode = mode;
-      renderInbox();
-      renderControlStates();
-      renderA4Canvas();
-    }
+    // ==================== REAL-TIME CLOUD INBOX SYNC ====================
+    let unsubCloudInbox = null;
+    window.startRealtimeInboxListener = function () {
+      if (!window.__fbReady || !window.__fbUser || !window.__fbDb || unsubCloudInbox) return;
+      const { collection, onSnapshot } = window.__fbFns;
+      const colRef = collection(window.__fbDb, 'artifacts', window.__fbAppId, 'public', 'data', 'print_jobs');
+      const prevIds = new Set(jobs.map(j => j.cloudDocId).filter(Boolean));
 
-    function setLayout(layout) {
-      activeLayout = layout;
-      renderControlStates();
-      renderA4Canvas();
-    }
+      unsubCloudInbox = onSnapshot(colRef, (snapshot) => {
+        const now = Date.now();
+        const cloudJobs = [];
+        snapshot.forEach((docSnap) => {
+          const data = docSnap.data();
+          if (!data) return;
+          // Filter by centerCode & ignore expired (> 60m) jobs
+          if (data.centerCode && centerCode && data.centerCode !== centerCode) return;
+          if (data.expiresAt && data.expiresAt < now) return;
+          cloudJobs.push({
+            ...data,
+            cloudDocId: docSnap.id,
+            files: Array.isArray(data.files) ? data.files : []
+          });
+        });
+        cloudJobs.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
 
-    function setFilter(filter) {
-      activeFilter = filter;
-      renderControlStates();
-      renderA4Canvas();
-    }
+        // Play chime if a brand new job arrived
+        const hasNew = cloudJobs.some(j => j.cloudDocId && !prevIds.has(j.cloudDocId));
+        cloudJobs.forEach(j => prevIds.add(j.cloudDocId));
 
-    function rotateImage() {
-      imageRotation = (imageRotation + 90) % 360;
-      renderA4Canvas();
-    }
-
-    function resetAdjustments() {
-      imageRotation = 0;
-      activeFilter = adminPrintMode === 'bw' ? 'bw' : 'original';
-      renderControlStates();
-      renderA4Canvas();
-    }
-
-    function changeCopies(delta) {
-      const input = document.getElementById('copies-input');
-      const next = Math.max(1, (parseInt(input.value, 10) || 1) + delta);
-      input.value = next;
-      const job = jobs.find(j => j.id === activeJobId);
-      if (job) job.copies = next;
-      renderInbox();
-      updateBillAndRateDisplays();
-    }
-
-    function renderControlStates() {
-      const admBw = document.getElementById('admin-mode-bw');
-      const admColor = document.getElementById('admin-mode-color');
-      if (admBw && admColor) {
-        if (adminPrintMode === 'bw') {
-          admBw.className = 'py-2.5 px-2.5 rounded-xl border-2 border-slate-800 bg-slate-800 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition shadow-sm';
-          admColor.className = 'py-2.5 px-2.5 rounded-xl border-2 border-slate-200 bg-white text-slate-600 text-xs font-extrabold flex items-center justify-center gap-1.5 transition hover:border-royal-300';
-        } else {
-          admColor.className = 'py-2.5 px-2.5 rounded-xl border-2 border-transparent bg-gradient-to-r from-pink-500 via-royal-600 to-indigo-500 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition shadow-sm';
-          admBw.className = 'py-2.5 px-2.5 rounded-xl border-2 border-slate-200 bg-white text-slate-600 text-xs font-extrabold flex items-center justify-center gap-1.5 transition hover:border-slate-400';
+        if (cloudJobs.length > 0) {
+          jobs = cloudJobs;
+          if (!jobs.some(j => j.id === activeJobId)) {
+            activeJobId = jobs[0].id;
+          }
+          renderInbox();
+          renderControlStates();
+          renderA4Canvas();
+          if (hasNew && !isCustomerStandalone) {
+            playChime();
+            showToast('नवीन प्रिंट जॉब इनबॉक्समध्ये आला आहे!', 'success');
+          }
         }
+      }, (err) => {
+        console.error('Realtime inbox listener error:', err);
+      });
+    };
+
+    // Helper: compress image or read small file as Data URL for cloud transfer
+    async function fileToCloudDataUrl(fileObj) {
+      if (!fileObj || !fileObj.url) return '';
+      if (fileObj.url.startsWith('data:')) return fileObj.url;
+      try {
+        const lower = (fileObj.name || '').toLowerCase();
+        const isImg = lower.endsWith('.jpg') || lower.endsWith('.jpeg') || lower.endsWith('.png') || lower.endsWith('.webp');
+        if (isImg) {
+          return await new Promise((resolve) => {
+            const img = new Image();
+            img.onload = () => {
+              const maxW = 1200;
+              const scale = Math.min(1, maxW / img.width);
+              const c = document.createElement('canvas');
+              c.width = Math.round(img.width * scale);
+              c.height = Math.round(img.height * scale);
+              c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+              resolve(c.toDataURL('image/jpeg', 0.72));
+            };
+            img.onerror = () => resolve('');
+            img.src = fileObj.url;
+          });
+        }
+        const resp = await fetch(fileObj.url);
+        const blob = await resp.blob();
+        if (blob.size > 650 * 1024) return ''; // Skip oversized raw binary in doc
+        return await new Promise((resolve) => {
+          const reader = new FileReader();
+          reader.onloadend = () => resolve(reader.result || '');
+          reader.onerror = () => resolve('');
+          reader.readAsDataURL(blob);
+        });
+      } catch (e) {
+        return '';
       }
-
-      document.querySelectorAll('.layout-btn').forEach(btn => {
-        if (btn.dataset.layout === activeLayout) {
-          btn.classList.add('border-royal-600', 'bg-royal-50', 'text-royal-800');
-          btn.classList.remove('border-slate-200', 'text-slate-700');
-        } else {
-          btn.classList.remove('border-royal-600', 'bg-royal-50', 'text-royal-800');
-          btn.classList.add('border-slate-200', 'text-slate-700');
-        }
-      });
-
-      document.querySelectorAll('.filter-btn').forEach(btn => {
-        if (btn.dataset.filter === activeFilter) {
-          btn.classList.add('border-royal-600', 'bg-royal-50', 'text-royal-800');
-          btn.classList.remove('border-slate-200', 'text-slate-700');
-        } else {
-          btn.classList.remove('border-royal-600', 'bg-royal-50', 'text-royal-800');
-          btn.classList.add('border-slate-200', 'text-slate-700');
-        }
-      });
-
-      updateBillAndRateDisplays();
     }
 
     function getFilterClass() {
@@ -1012,13 +1072,13 @@
       try {
         const pdf = await pdfjsLib.getDocument(url).promise;
         const page = await pdf.getPage(1);
-        const viewport = page.getViewport({ scale: 1.4 });
+        const viewport = page.getViewport({ scale: 1.5 });
         const ctx = canvasEl.getContext('2d');
         canvasEl.width = viewport.width;
         canvasEl.height = viewport.height;
         await page.render({ canvasContext: ctx, viewport }).promise;
-      } catch (e) {
-        console.warn('PDF render error:', e);
+      } catch (err) {
+        console.error('PDF render error:', err);
       }
     }
 
@@ -1288,176 +1348,61 @@
       }
       if (modal) modal.classList.remove('hidden');
       lucide.createIcons();
-    }
-
-    function closeUpiPayModal() {
-      const modal = document.getElementById('upi-modal');
-      if (modal) modal.classList.add('hidden');
-    }
-
-    function handleUpiDirectClick(event) {
-      if (!vleUpiId || !vleUpiId.includes('@')) {
-        event.preventDefault();
-        showToast('कृपया VLE Setup मध्ये वैध UPI ID सेव्ह करा!', 'error');
-        return;
-      }
-      showToast('तुमचे UPI अ‍ॅप (GPay / PhonePe / Paytm) उघडत आहे...', 'info');
-    }
-
-    function saveVleSettings() {
-      centerName = document.getElementById('center-name-input').value.trim() || centerName;
-      centerCode = document.getElementById('center-code-input').value.trim() || centerCode;
-      bwRate = Math.max(0.5, parseFloat(document.getElementById('rate-bw-input').value) || 2);
-      colorRate = Math.max(1, parseFloat(document.getElementById('rate-color-input').value) || 10);
-      vleUpiId = document.getElementById('vle-upi-input').value.trim() || '9822000000@ybl';
-      vlePayeeName = document.getElementById('vle-payee-input').value.trim() || centerName;
-      updateBillAndRateDisplays();
-      if (currentTab === 'qr') renderQrCode();
-      showToast('Center Profile, Print Rates व UPI सेटिंग्ज सेव्ह झाले!', 'success');
-    }
-
-    function regenerateCenterCode() {
-      centerCode = 'VLE-' + Math.random().toString(36).substring(2, 8).toUpperCase();
-      document.getElementById('center-code-input').value = centerCode;
-      updateBillAndRateDisplays();
-      if (currentTab === 'qr') renderQrCode();
-      showToast(`नवीन Center Code तयार झाला: ${centerCode}`, 'info');
-    }
-
-    function regenerateAgentToken() {
-      agentToken = 'LOTUS-' + Math.random().toString(36).substring(2, 8).toUpperCase();
-      document.getElementById('agent-token-input').value = agentToken;
-      showToast('नवीन Windows Agent Pairing Token तयार झाला!', 'info');
-    }
-
-    async function handleMultiFileSelect(event) {
-      const files = Array.from(event.target.files || []);
-      if (!files.length) return;
-      stagedFiles = files.map(file => ({
-        name: file.name,
-        size: file.size,
-        url: URL.createObjectURL(file)
-      }));
-      document.getElementById('selected-files-label').textContent = `${files.length} फाइल निवडल्या: ${files.map(f => f.name).join(', ')}`;
-
-      const pdfFiles = stagedFiles.filter(f => f.name.toLowerCase().endsWith('.pdf'));
-      const nonPdfCount = stagedFiles.length - pdfFiles.length;
-      const pdfBox = document.getElementById('cust-pdf-pages-box');
-
-      if (pdfFiles.length > 0) {
-        setCustomerCategory('pdf');
-        let totalPdfPages = 0;
-        for (const f of pdfFiles) {
-          try {
-            if (window.pdfjsLib) {
-              const doc = await pdfjsLib.getDocument(f.url).promise;
-              totalPdfPages += doc.numPages || 1;
-            } else {
-              totalPdfPages += 1;
-            }
-          } catch (e) {
-            totalPdfPages += 1;
-          }
-        }
-        custTotalPdfPages = totalPdfPages + nonPdfCount;
-        custSelectedPages = Array.from({ length: custTotalPdfPages }, (_, i) => i + 1);
-        const rangeEl = document.getElementById('cust-page-range');
-        if (rangeEl) rangeEl.value = '';
-        if (pdfBox) pdfBox.classList.remove('hidden');
-        renderCustomerPageChips();
-      } else {
-        custTotalPdfPages = 0;
-        custSelectedPages = [];
-        if (pdfBox) pdfBox.classList.add('hidden');
-        const first = files[0].name.toLowerCase();
-        if (first.endsWith('.doc') || first.endsWith('.docx')) setCustomerCategory('word');
-        else setCustomerCategory('image');
-      }
-      renderCustomerPreview();
-      updateBillAndRateDisplays();
-    }
-
-    function renderCustomerPreview() {
-      const box = document.getElementById('cust-preview-box');
-      const grid = document.getElementById('cust-preview-grid');
-      const countEl = document.getElementById('cust-preview-count');
-      if (!box || !grid || !countEl) return;
-
-      if (!stagedFiles.length) {
-        box.classList.add('hidden');
-        grid.innerHTML = '';
-        return;
-      }
-
-      box.classList.remove('hidden');
-      countEl.textContent = `${stagedFiles.length} file(s)`;
-      const filterClass = customerPrintMode === 'bw' ? 'filter-bw' : 'filter-original';
-
-      grid.innerHTML = stagedFiles.map((f, idx) => {
-        const lower = f.name.toLowerCase();
-        const isPdf = lower.endsWith('.pdf');
-        const isWord = lower.endsWith('.doc') || lower.endsWith('.docx');
-        let thumbHtml = '';
-        if (isPdf) {
-          thumbHtml = `<canvas id="cust-pdf-thumb-${idx}" class="w-full h-28 object-contain bg-white rounded-lg border border-slate-200 ${filterClass}"></canvas>`;
-        } else if (isWord) {
-          thumbHtml = `<div class="w-full h-28 flex flex-col items-center justify-center bg-blue-50 text-blue-700 rounded-lg border border-blue-200"><i data-lucide="file-type" class="w-8 h-8"></i><span class="text-[10px] font-bold mt-1">DOC / DOCX</span></div>`;
-        } else {
-          thumbHtml = `<img src="${f.url}" alt="${f.name}" class="w-full h-28 object-contain bg-white rounded-lg border border-slate-200 ${filterClass}" />`;
-        }
-        return `
-          <div class="p-2 rounded-xl bg-white border border-slate-200 shadow-sm space-y-1.5">
-            ${thumbHtml}
-            <p class="text-[10px] font-bold text-slate-700 truncate">${f.name}</p>
-          </div>
-        `;
-      }).join('');
-
-      lucide.createIcons();
-
-      // Render PDF thumbnails into canvases
       stagedFiles.forEach((f, idx) => {
         if (f.name.toLowerCase().endsWith('.pdf')) {
-          const canvasEl = document.getElementById(`cust-pdf-thumb-${idx}`);
-          if (canvasEl) renderPdfToCanvas(f.url, canvasEl);
+          const thumbCanvas = document.getElementById(`cust-pdf-thumb-${idx}`);
+          if (thumbCanvas && typeof renderPdfToCanvas === 'function') {
+            renderPdfToCanvas(f.url, thumbCanvas);
+          }
         }
       });
     }
 
-    function setCustomerPrintMode(mode) {
-      customerPrintMode = mode;
-      const bwBtn = document.getElementById('cust-mode-bw');
-      const colorBtn = document.getElementById('cust-mode-color');
-      if (bwBtn && colorBtn) {
-        if (mode === 'bw') {
-          bwBtn.className = 'p-3.5 rounded-2xl border-2 border-slate-800 bg-slate-800 text-white font-extrabold text-xs sm:text-sm flex flex-col items-center gap-1 transition shadow-md';
-          colorBtn.className = 'p-3.5 rounded-2xl border-2 border-slate-200 bg-white text-slate-700 font-extrabold text-xs sm:text-sm flex flex-col items-center gap-1 transition hover:border-royal-300';
-        } else {
-          colorBtn.className = 'p-3.5 rounded-2xl border-2 border-transparent bg-gradient-to-r from-pink-500 via-royal-600 to-indigo-500 text-white font-extrabold text-xs sm:text-sm flex flex-col items-center gap-1 transition shadow-md';
-          bwBtn.className = 'p-3.5 rounded-2xl border-2 border-slate-200 bg-white text-slate-700 font-extrabold text-xs sm:text-sm flex flex-col items-center gap-1 transition hover:border-slate-400';
-        }
-      }
-      updateBillAndRateDisplays();
-    }
-
-    function submitCustomerJob() {
+    async function submitCustomerJob() {
       if (!stagedFiles.length) {
         showToast('कृपया आधी किमान एक फाइल निवडा!', 'error');
         return;
       }
-      const nextId = jobs.length ? Math.max(...jobs.map(j => j.id)) + 1 : 101;
+      const nextId = Math.floor(100 + (Date.now() % 900));
       const custNameEl = document.getElementById('cust-name');
+      const customerLabel = (custNameEl && custNameEl.value.trim()) ? custNameEl.value.trim() : 'ग्राहक';
+
+      const preparedFiles = [];
+      for (const f of stagedFiles) {
+        const dataUrl = await fileToCloudDataUrl(f);
+        preparedFiles.push({
+          name: f.name,
+          size: f.size || 0,
+          url: dataUrl || f.url
+        });
+      }
+
       const newJob = {
         id: nextId,
-        customer: (custNameEl && custNameEl.value.trim()) ? custNameEl.value.trim() : 'ग्राहक',
+        centerCode: centerCode,
+        customer: customerLabel,
         type: customerCategory,
         printMode: customerPrintMode,
         pagesPerSheet: custPagesPerSheet,
         copies: 1,
         createdAt: Date.now(),
         expiresAt: Date.now() + 60 * 60 * 1000,
-        files: [...stagedFiles]
+        files: preparedFiles
       };
+
+      // Send to Cloud (Real-time Inbox) if available
+      if (window.__fbReady && window.__fbUser && window.__fbDb) {
+        try {
+          const { collection, addDoc } = window.__fbFns;
+          const colRef = collection(window.__fbDb, 'artifacts', window.__fbAppId, 'public', 'data', 'print_jobs');
+          await addDoc(colRef, newJob);
+        } catch (err) {
+          console.error('Cloud upload error:', err);
+          showToast('क्लाउडवर पाठवताना त्रुटी आली, कृपया पुन्हा प्रयत्न करा.', 'error');
+          return;
+        }
+      }
+
       jobs.unshift(newJob);
       activeJobId = newJob.id;
       playChime();
@@ -1578,6 +1523,41 @@
         colorLight: '#ffffff',
         correctLevel: QRCode.CorrectLevel.H
       });
+    }
+
+    function renderControlStates() {
+      const admBw = document.getElementById('admin-mode-bw');
+      const admColor = document.getElementById('admin-mode-color');
+      if (admBw && admColor) {
+        if (adminPrintMode === 'bw') {
+          admBw.className = 'py-2.5 px-2.5 rounded-xl border-2 border-slate-800 bg-slate-800 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition shadow-sm';
+          admColor.className = 'py-2.5 px-2.5 rounded-xl border-2 border-slate-200 bg-white text-slate-600 text-xs font-extrabold flex items-center justify-center gap-1.5 transition hover:border-royal-300';
+        } else {
+          admColor.className = 'py-2.5 px-2.5 rounded-xl border-2 border-transparent bg-gradient-to-r from-pink-500 via-royal-600 to-indigo-500 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition shadow-sm';
+          admBw.className = 'py-2.5 px-2.5 rounded-xl border-2 border-slate-200 bg-white text-slate-600 text-xs font-extrabold flex items-center justify-center gap-1.5 transition hover:border-slate-400';
+        }
+      }
+
+      document.querySelectorAll('.layout-btn').forEach(btn => {
+        const isFull = btn.dataset.layout === 'full';
+        const base = `${isFull ? 'col-span-2 ' : ''}py-2 px-2 rounded-xl border text-[11px] font-bold transition `;
+        if (btn.dataset.layout === activeLayout) {
+          btn.className = base + 'border-royal-600 bg-royal-600 text-white shadow-sm';
+        } else {
+          btn.className = base + 'border-slate-200 bg-white text-slate-700 hover:border-royal-300';
+        }
+      });
+
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        const base = 'py-1.5 px-2 rounded-xl border text-[11px] font-bold transition ';
+        if (btn.dataset.filter === activeFilter) {
+          btn.className = base + 'border-slate-800 bg-slate-800 text-white shadow-sm';
+        } else {
+          btn.className = base + 'border-slate-200 bg-white text-slate-700 hover:border-slate-400';
+        }
+      });
+
+      updateBillAndRateDisplays();
     }
 
     // Initialize on load
