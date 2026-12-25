@@ -719,8 +719,8 @@
     // ==================== STATE ====================
     let qrToken = Math.random().toString(36).substring(2, 8).toUpperCase();
     let agentToken = 'LOTUS-' + Math.random().toString(36).substring(2, 8).toUpperCase();
-    let centerName = 'Lotus Computer Online Services';
-    let centerCode = 'VLE-' + Math.random().toString(36).substring(2, 8).toUpperCase();
+    let centerName = localStorage.getItem('lotus_center_name') || 'Lotus Computer Online Services';
+    let centerCode = localStorage.getItem('lotus_center_code') || 'VLE-LOTUS01';
     let bwRate = 2;
     let colorRate = 10;
     let vleUpiId = '9822000000@ybl';
@@ -1279,7 +1279,10 @@
       const upiVal = document.getElementById('vle-upi-input')?.value.trim();
       const payeeVal = document.getElementById('vle-payee-input')?.value.trim();
 
-      if (nameVal) centerName = nameVal;
+      if (nameVal) {
+        centerName = nameVal;
+        localStorage.setItem('lotus_center_name', centerName);
+      }
       if (!isNaN(bwVal) && bwVal > 0) bwRate = bwVal;
       if (!isNaN(colorVal) && colorVal > 0) colorRate = colorVal;
       if (upiVal) vleUpiId = upiVal;
@@ -1292,6 +1295,7 @@
 
     function regenerateCenterCode() {
       centerCode = 'VLE-' + Math.random().toString(36).substring(2, 8).toUpperCase();
+      localStorage.setItem('lotus_center_code', centerCode);
       const codeInput = document.getElementById('center-code-input');
       if (codeInput) codeInput.value = centerCode;
       updateBillAndRateDisplays();
@@ -1834,6 +1838,9 @@
       renderControlStates();
       renderA4Canvas();
       lucide.createIcons();
+      if (window.__fbReady && typeof window.startRealtimeInboxListener === 'function') {
+        window.startRealtimeInboxListener();
+      }
     });
   </script>
 </body>
