@@ -270,10 +270,16 @@
           <span id="active-job-label" class="text-xs font-bold text-slate-700 truncate">कोणताही जॉब निवडलेला नाही</span>
         </div>
         <div class="flex items-center gap-2">
-          <button onclick="rotateImage()" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1 transition" title="Rotate 90°">
-            <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i> Rotate
+          <button onclick="rotateImage(-90)" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1 transition" title="Rotate Left 90°">
+            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Left
           </button>
-          <button onclick="resetAdjustments()" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition" title="Reset">
+          <button onclick="rotateImage(90)" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1 transition" title="Rotate Right 90°">
+            <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i> Right
+          </button>
+          <button onclick="toggleFlipH()" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1 transition" title="Flip Horizontal">
+            <i data-lucide="flip-horizontal" class="w-3.5 h-3.5"></i> Flip
+          </button>
+          <button onclick="resetAdjustments()" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition" title="Reset All">
             Reset
           </button>
         </div>
@@ -362,13 +368,32 @@
         </div>
       </div>
 
-      <!-- Copies -->
-      <div>
-        <label for="copies-input" class="block text-xs font-bold text-royal-900 mb-1.5">Copies (प्रतींची संख्या)</label>
-        <div class="flex items-center gap-2">
-          <button type="button" onclick="changeCopies(-1)" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-extrabold text-sm flex items-center justify-center transition">−</button>
-          <input id="copies-input" type="number" min="1" value="1" oninput="changeCopies(0)" class="flex-1 h-9 text-center rounded-xl border border-slate-300 text-sm font-extrabold text-slate-800 focus:outline-none focus:ring-2 focus:ring-royal-500" />
-          <button type="button" onclick="changeCopies(1)" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-extrabold text-sm flex items-center justify-center transition">+</button>
+      <!-- VLE Live Image/PDF Adjustments -->
+      <div class="space-y-2.5 pt-2 border-t border-slate-100">
+        <label class="block text-xs font-bold text-royal-900 flex items-center gap-1.5">
+          <i data-lucide="wand-2" class="w-3.5 h-3.5 text-royal-600"></i>
+          Page Adjustments (VLE Edit)
+        </label>
+        <div>
+          <div class="flex justify-between text-[11px] font-bold text-slate-600 mb-1">
+            <span>Zoom / Scale</span>
+            <span id="adj-scale-val">100%</span>
+          </div>
+          <input id="adj-scale" type="range" min="50" max="150" value="100" oninput="updateAdjustments()" class="w-full accent-royal-600" />
+        </div>
+        <div>
+          <div class="flex justify-between text-[11px] font-bold text-slate-600 mb-1">
+            <span>Brightness</span>
+            <span id="adj-bright-val">100%</span>
+          </div>
+          <input id="adj-bright" type="range" min="50" max="160" value="100" oninput="updateAdjustments()" class="w-full accent-royal-600" />
+        </div>
+        <div>
+          <div class="flex justify-between text-[11px] font-bold text-slate-600 mb-1">
+            <span>Contrast</span>
+            <span id="adj-contrast-val">100%</span>
+          </div>
+          <input id="adj-contrast" type="range" min="50" max="200" value="100" oninput="updateAdjustments()" class="w-full accent-royal-600" />
         </div>
       </div>
 
@@ -710,6 +735,10 @@
     let inboxFilter = 'all';
     let currentTab = 'admin';
     let imageRotation = 0;
+    let imageFlipH = false;
+    let imageScale = 100;
+    let imageBrightness = 100;
+    let imageContrast = 100;
     let activePdfIndex = 0;
     let stagedFiles = [];
     let isCustomerStandalone = false;
@@ -765,34 +794,8 @@
       </svg>`
     );
 
-    let jobs = [
-      {
-        id: 101,
-        customer: 'राहुल पाटील',
-        type: 'id',
-        printMode: 'color',
-        copies: 1,
-        createdAt: Date.now() - 2 * 60 * 1000,
-        expiresAt: Date.now() + 58 * 60 * 1000,
-        files: [
-          { name: 'Aadhaar_Front.jpg', size: 245000, url: SAMPLE_ID_FRONT },
-          { name: 'Aadhaar_Back.jpg', size: 238000, url: SAMPLE_ID_BACK }
-        ]
-      },
-      {
-        id: 102,
-        customer: 'स्नेहा देशमुख',
-        type: 'image',
-        printMode: 'bw',
-        copies: 2,
-        createdAt: Date.now() - 5 * 60 * 1000,
-        expiresAt: Date.now() + 55 * 60 * 1000,
-        files: [
-          { name: 'Application_Form.jpg', size: 312000, url: SAMPLE_DOC_IMG }
-        ]
-      }
-    ];
-    let activeJobId = jobs[0].id;
+    let jobs = [];
+    let activeJobId = null;
 
     // ==================== UTILITIES ====================
     function formatBytes(bytes) {
@@ -1087,49 +1090,52 @@
       renderA4Canvas();
     }
 
-    // ==================== ADMIN CONTROLS (REAL-TIME) ====================
-    function setAdminPrintMode(mode) {
-      adminPrintMode = mode;
-      activeFilter = mode === 'bw' ? 'bw' : 'original';
-      const job = jobs.find(j => j.id === activeJobId);
-      if (job) job.printMode = mode;
-      renderInbox();
-      renderControlStates();
+    function rotateImage(deg = 90) {
+      imageRotation = (imageRotation + deg + 360) % 360;
       renderA4Canvas();
     }
 
-    function setLayout(layout) {
-      activeLayout = layout;
-      renderControlStates();
+    function toggleFlipH() {
+      imageFlipH = !imageFlipH;
       renderA4Canvas();
     }
 
-    function setFilter(filter) {
-      activeFilter = filter;
-      renderControlStates();
-      renderA4Canvas();
-    }
-
-    function changeCopies(delta) {
-      const input = document.getElementById('copies-input');
-      if (!input) return;
-      let val = parseInt(input.value, 10) || 1;
-      if (delta !== 0) val = Math.max(1, val + delta);
-      else val = Math.max(1, val);
-      input.value = val;
-      const job = jobs.find(j => j.id === activeJobId);
-      if (job) job.copies = val;
-      renderInbox();
-      updateBillAndRateDisplays();
-    }
-
-    function rotateImage() {
-      imageRotation = (imageRotation + 90) % 360;
+    function updateAdjustments() {
+      const s = document.getElementById('adj-scale');
+      const b = document.getElementById('adj-bright');
+      const c = document.getElementById('adj-contrast');
+      if (s) {
+        imageScale = parseInt(s.value, 10) || 100;
+        const lbl = document.getElementById('adj-scale-val');
+        if (lbl) lbl.textContent = `${imageScale}%`;
+      }
+      if (b) {
+        imageBrightness = parseInt(b.value, 10) || 100;
+        const lbl = document.getElementById('adj-bright-val');
+        if (lbl) lbl.textContent = `${imageBrightness}%`;
+      }
+      if (c) {
+        imageContrast = parseInt(c.value, 10) || 100;
+        const lbl = document.getElementById('adj-contrast-val');
+        if (lbl) lbl.textContent = `${imageContrast}%`;
+      }
       renderA4Canvas();
     }
 
     function resetAdjustments() {
       imageRotation = 0;
+      imageFlipH = false;
+      imageScale = 100;
+      imageBrightness = 100;
+      imageContrast = 100;
+      ['adj-scale', 'adj-bright', 'adj-contrast'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = 100;
+      });
+      ['adj-scale-val', 'adj-bright-val', 'adj-contrast-val'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = '100%';
+      });
       activeFilter = adminPrintMode === 'bw' ? 'bw' : 'original';
       const job = jobs.find(j => j.id === activeJobId);
       activeLayout = job && job.type === 'id' ? 'front-back' : 'full';
@@ -1338,9 +1344,11 @@
 
       if (label) label.textContent = `#${job.id} • ${job.customer} (${job.printMode === 'color' ? 'Color' : 'B&W'})`;
       const filterClass = getFilterClass();
-      const rotStyle = `transform: rotate(${imageRotation}deg); transition: transform 0.2s ease; transform-origin: center center;`;
+      const baseFilter = activeFilter === 'bw' ? 'grayscale(100%) ' : activeFilter === 'crisp' ? 'grayscale(100%) ' : activeFilter === 'color' ? 'saturate(1.25) ' : '';
+      const filterInline = `filter: ${baseFilter}brightness(${imageBrightness}%) contrast(${imageContrast}%);`;
+      const flipVal = imageFlipH ? -1 : 1;
+      const rotStyle = `transform: rotate(${imageRotation}deg) scale(${flipVal * (imageScale / 100)}, ${imageScale / 100}); transition: transform 0.2s ease; transform-origin: center center; ${filterInline}`;
 
-      // Show PDF batch toolbar only for PDF jobs
       if (job.type === 'pdf') {
         if (pdfToolbar) pdfToolbar.classList.remove('hidden');
         if (pdfTitle) pdfTitle.textContent = `Batch PDF Print Job (${job.files.length} files)`;
@@ -1629,12 +1637,16 @@
           files: preparedFiles
         };
 
-        // Send to Cloud (Real-time Inbox) if available
+        // Send to Cloud (Real-time Inbox) if available, with 10s safety timeout
         if (window.__fbReady && window.__fbUser && window.__fbDb) {
           try {
             const { collection, addDoc } = window.__fbFns;
             const colRef = collection(window.__fbDb, 'artifacts', window.__fbAppId, 'public', 'data', 'print_jobs');
-            await addDoc(colRef, newJob);
+            const uploadPromise = addDoc(colRef, newJob);
+            const timeoutPromise = new Promise((_, reject) =>
+              setTimeout(() => reject(new Error('Timeout: Firebase ने प्रतिसाद दिला नाही. Firestore Rules / Internet तपासा.')), 10000)
+            );
+            await Promise.race([uploadPromise, timeoutPromise]);
           } catch (err) {
             console.error('Cloud upload error:', err);
             showToast('क्लाउडवर पाठवताना त्रुटी आली: ' + (err.message || 'कृपया पुन्हा प्रयत्न करा'), 'error');
