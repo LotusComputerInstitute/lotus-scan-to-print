@@ -1,0 +1,1379 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lotus Scan to Print Tool • VLE Mitra</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans Devanagari', 'sans-serif'],
+          },
+          colors: {
+            royal: {
+              50: '#f5f3ff',
+              100: '#ede9fe',
+              200: '#ddd6fe',
+              300: '#c4b5fd',
+              400: '#a78bfa',
+              500: '#8b5cf6',
+              600: '#7c3aed',
+              700: '#6d28d9',
+              800: '#5b21b6',
+              900: '#4c1d95',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+Devanagari:wght@400;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- QRCode.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+  <!-- PDF.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans Devanagari', sans-serif;
+      background-color: #f8fafc;
+    }
+
+    /* Filter Styles */
+    .filter-original { filter: none; }
+    .filter-bw { filter: grayscale(100%) contrast(1.35) brightness(1.06); }
+    .filter-color { filter: contrast(1.12) saturate(1.25) brightness(1.04); }
+    .filter-crisp { filter: grayscale(100%) contrast(1.8) brightness(1.12); }
+
+    /* A4 Sheet Aspect Preview */
+    .a4-sheet {
+      width: 100%;
+      max-width: 720px;
+      aspect-ratio: 210 / 297;
+      background: #ffffff;
+      box-shadow: 0 20px 50px -12px rgba(76, 29, 149, 0.16);
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Standard ID Card Ratio (85.6 x 54 mm) */
+    .id-card-box {
+      aspect-ratio: 85.6 / 54;
+      border: 1px dashed #cbd5e1;
+      border-radius: 8px;
+      overflow: hidden;
+      background: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Smooth Custom Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+    /* Toast Notification */
+    #toast-container {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    /* Print Media Styling */
+    @media print {
+      body {
+        background: #fff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      #print-only-area {
+        display: flex !important;
+        width: 210mm !important;
+        height: 297mm !important;
+        margin: 0 auto !important;
+        padding: 6mm !important;
+        box-shadow: none !important;
+        border: none !important;
+        border-radius: 0 !important;
+        align-items: center;
+        justify-content: center;
+      }
+      .print-bw {
+        filter: grayscale(100%) contrast(1.3) !important;
+      }
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+  <!-- ==================== TOP NAVIGATION BAR ==================== -->
+  <header class="no-print sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+    <div class="max-w-[1600px] mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-royal-600 to-indigo-600 text-white flex items-center justify-center shadow-md shadow-royal-200">
+          <i data-lucide="printer" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-sm sm:text-base font-extrabold text-royal-900 leading-none">Lotus Scan to Print</h1>
+            <span id="header-center-badge" class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono font-extrabold bg-royal-100 text-royal-800">VLE-LOTUS01</span>
+          </div>
+          <p class="text-[11px] text-slate-500 font-medium mt-0.5">VLE Mitra • Smart Print Inbox</p>
+        </div>
+      </div>
+
+      <!-- Tab Switcher -->
+      <nav class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl overflow-x-auto max-w-full">
+        <button onclick="switchTab('admin')" id="tab-admin" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-extrabold flex items-center gap-1.5 whitespace-nowrap transition bg-white text-royal-800 shadow-sm">
+          <i data-lucide="layout-dashboard" class="w-3.5 h-3.5"></i>
+          Admin Workbench
+          <span id="inbox-count-badge" class="ml-1 px-1.5 py-0.2 rounded-full text-[10px] bg-royal-600 text-white">0</span>
+        </button>
+        <button onclick="switchTab('customer')" id="tab-customer" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 whitespace-nowrap transition text-slate-600 hover:text-royal-700">
+          <i data-lucide="smartphone" class="w-3.5 h-3.5"></i>
+          Customer Upload (QR)
+        </button>
+        <button onclick="switchTab('qr')" id="tab-qr" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 whitespace-nowrap transition text-slate-600 hover:text-royal-700">
+          <i data-lucide="qr-code" class="w-3.5 h-3.5"></i>
+          Counter QR Stand
+        </button>
+        <button onclick="switchTab('agent')" id="tab-agent" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 whitespace-nowrap transition text-slate-600 hover:text-royal-700">
+          <i data-lucide="settings" class="w-3.5 h-3.5"></i>
+          VLE Setup & Rates
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ==================== VIEW 1: ADMIN WORKBENCH (PC) ==================== -->
+  <main id="view-admin" class="no-print flex-1 max-w-[1600px] w-full mx-auto px-4 py-4 grid grid-cols-1 lg:grid-cols-12 gap-4">
+
+    <!-- Left Sidebar: Live Print Inbox -->
+    <aside class="lg:col-span-3 bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col max-h-[calc(100vh-100px)] overflow-hidden">
+      <div class="p-3.5 border-b border-slate-100 bg-slate-50/70">
+        <div class="flex items-center justify-between mb-2.5">
+          <h2 class="text-xs font-extrabold uppercase tracking-wider text-royal-900 flex items-center gap-1.5">
+            <i data-lucide="inbox" class="w-4 h-4 text-royal-600"></i>
+            Live Print Inbox
+          </h2>
+          <span class="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> 60m Auto-Delete
+          </span>
+        </div>
+        <!-- Filter Pills -->
+        <div class="flex items-center gap-1 flex-wrap">
+          <button onclick="setInboxFilter('all')" data-filter="all" class="inbox-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-royal-600 text-white">All</button>
+          <button onclick="setInboxFilter('image')" data-filter="image" class="inbox-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200">Image</button>
+          <button onclick="setInboxFilter('id')" data-filter="id" class="inbox-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200">ID Card</button>
+          <button onclick="setInboxFilter('pdf')" data-filter="pdf" class="inbox-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200">PDF</button>
+          <button onclick="setInboxFilter('word')" data-filter="word" class="inbox-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200">Word</button>
+        </div>
+      </div>
+
+      <!-- Job List -->
+      <div id="inbox-list" class="flex-1 overflow-y-auto p-2.5 space-y-2">
+        <!-- Populated by JS -->
+      </div>
+
+      <div class="p-3 border-t border-slate-100 bg-slate-50">
+        <button onclick="switchTab('customer')" class="w-full py-2.5 px-3 rounded-xl bg-royal-600 hover:bg-royal-700 text-white text-xs font-bold flex items-center justify-center gap-2 shadow-sm transition">
+          <i data-lucide="plus-circle" class="w-4 h-4"></i>
+          Test Customer Upload (नवीन जॉब पाठवा)
+        </button>
+      </div>
+    </aside>
+
+    <!-- Center Canvas: Uncluttered A4 Preview -->
+    <section class="lg:col-span-6 flex flex-col gap-3">
+      <!-- External Toolbar Above A4 (Keeps A4 sheet completely clean) -->
+      <div id="preview-top-bar" class="bg-white rounded-2xl border border-slate-200 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 shadow-sm">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="px-2.5 py-1 rounded-lg bg-royal-100 text-royal-800 text-[11px] font-extrabold tracking-wide whitespace-nowrap">A4 PREVIEW (210 × 297 MM)</span>
+          <span id="active-job-label" class="text-xs font-bold text-slate-700 truncate">कोणताही जॉब निवडलेला नाही</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="rotateImage()" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1 transition" title="Rotate 90°">
+            <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i> Rotate
+          </button>
+          <button onclick="resetAdjustments()" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition" title="Reset">
+            Reset
+          </button>
+        </div>
+      </div>
+
+      <!-- Multi-PDF Selector Bar (Hidden unless active job is PDF) -->
+      <div id="pdf-batch-toolbar" class="hidden bg-white rounded-2xl border border-rose-200 px-3.5 py-2.5 shadow-sm space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p id="pdf-batch-title" class="text-xs font-extrabold text-rose-900">Batch PDF Print Job</p>
+            <p class="text-[10px] text-slate-500 font-medium">खालील PDF फाइलवर क्लिक करून प्रिव्ह्यू पहा</p>
+          </div>
+          <button onclick="printA4Now()" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-sm transition">
+            <i data-lucide="printer" class="w-3.5 h-3.5"></i> Batch Print All
+          </button>
+        </div>
+        <div id="pdf-batch-pills" class="flex items-center gap-2 overflow-x-auto pb-1">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- Clean A4 Paper Area -->
+      <div class="flex-1 flex items-start justify-center bg-slate-200/60 rounded-2xl p-4 sm:p-6 overflow-auto min-h-[520px]">
+        <div id="a4-canvas" class="a4-sheet p-4 sm:p-6">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Controls Panel -->
+    <aside class="lg:col-span-3 bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-col gap-4 max-h-[calc(100vh-100px)] overflow-y-auto">
+      <!-- Print Mode (B&W vs Color) + Live Bill -->
+      <div>
+        <label class="block text-xs font-bold text-royal-900 mb-1.5 flex items-center gap-1.5">
+          <i data-lucide="palette" class="w-3.5 h-3.5 text-royal-600"></i>
+          Print Mode (कलर / ब्लॅक अँड व्हाईट)
+        </label>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="admin-mode-bw" onclick="setAdminPrintMode('bw')" class="py-2.5 px-2.5 rounded-xl border-2 border-slate-800 bg-slate-800 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition shadow-sm">
+            <i data-lucide="contrast" class="w-3.5 h-3.5"></i>
+            <span>B&W</span>
+          </button>
+          <button id="admin-mode-color" onclick="setAdminPrintMode('color')" class="py-2.5 px-2.5 rounded-xl border-2 border-slate-200 bg-white text-slate-600 text-xs font-extrabold flex items-center justify-center gap-1.5 transition hover:border-royal-300">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+            <span>Color Print</span>
+          </button>
+        </div>
+        <div id="admin-bill-box" class="mt-2 px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between text-xs font-extrabold text-emerald-900">
+          <span>अंदाजित बिल (Bill):</span>
+          <span id="admin-bill-amount" class="text-xs font-extrabold text-emerald-700">₹2 (1×1×₹2)</span>
+        </div>
+        <button type="button" onclick="openUpiPayModal()" class="mt-2 w-full py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm transition">
+          <i data-lucide="indian-rupee" class="w-3.5 h-3.5"></i>
+          <span id="admin-pay-btn-text">Pay ₹2 (UPI / QR)</span>
+        </button>
+      </div>
+
+      <!-- A4 Layout Selector -->
+      <div>
+        <label class="block text-xs font-bold text-royal-900 mb-1.5 flex items-center gap-1.5">
+          <i data-lucide="layout-grid" class="w-3.5 h-3.5 text-royal-600"></i>
+          A4 Layout
+        </label>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button type="button" onclick="setLayout('front-back')" data-layout="front-back" class="layout-btn py-2 px-2 rounded-xl border border-slate-200 text-[11px] font-bold text-slate-700 hover:border-royal-300 transition">Front + Back</button>
+          <button type="button" onclick="setLayout('2-side')" data-layout="2-side" class="layout-btn py-2 px-2 rounded-xl border border-slate-200 text-[11px] font-bold text-slate-700 hover:border-royal-300 transition">2 Side by Side</button>
+          <button type="button" onclick="setLayout('4-id')" data-layout="4-id" class="layout-btn py-2 px-2 rounded-xl border border-slate-200 text-[11px] font-bold text-slate-700 hover:border-royal-300 transition">4 ID Cards</button>
+          <button type="button" onclick="setLayout('8-id')" data-layout="8-id" class="layout-btn py-2 px-2 rounded-xl border border-slate-200 text-[11px] font-bold text-slate-700 hover:border-royal-300 transition">8 ID Cards</button>
+          <button type="button" onclick="setLayout('1-id')" data-layout="1-id" class="layout-btn py-2 px-2 rounded-xl border border-slate-200 text-[11px] font-bold text-slate-700 hover:border-royal-300 transition">1 ID Card</button>
+          <button type="button" onclick="setLayout('2-per-page')" data-layout="2-per-page" class="layout-btn py-2 px-2 rounded-xl border border-slate-200 text-[11px] font-bold text-slate-700 hover:border-royal-300 transition">2 per Page</button>
+          <button type="button" onclick="setLayout('full')" data-layout="full" class="layout-btn col-span-2 py-2 px-2 rounded-xl border border-slate-200 text-[11px] font-bold text-slate-700 hover:border-royal-300 transition">Full Page</button>
+        </div>
+      </div>
+
+      <!-- Scan Filters -->
+      <div>
+        <label class="block text-xs font-bold text-royal-900 mb-1.5 flex items-center gap-1.5">
+          <i data-lucide="sliders" class="w-3.5 h-3.5 text-royal-600"></i>
+          Enhance Filter
+        </label>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button type="button" onclick="setFilter('original')" data-filter="original" class="filter-btn py-1.5 px-2 rounded-xl border border-slate-200 text-[11px] font-bold text-slate-700 transition">Original</button>
+          <button type="button" onclick="setFilter('bw')" data-filter="bw" class="filter-btn py-1.5 px-2 rounded-xl border border-slate-200 text-[11px] font-bold text-slate-700 transition">Magic B&W</button>
+          <button type="button" onclick="setFilter('color')" data-filter="color" class="filter-btn py-1.5 px-2 rounded-xl border border-slate-200 text-[11px] font-bold text-slate-700 transition">Bright Color</button>
+          <button type="button" onclick="setFilter('crisp')" data-filter="crisp" class="filter-btn py-1.5 px-2 rounded-xl border border-slate-200 text-[11px] font-bold text-slate-700 transition">Scan Crisp</button>
+        </div>
+      </div>
+
+      <!-- Copies -->
+      <div>
+        <label for="copies-input" class="block text-xs font-bold text-royal-900 mb-1.5">Copies (प्रतींची संख्या)</label>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="changeCopies(-1)" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-extrabold text-sm flex items-center justify-center transition">−</button>
+          <input id="copies-input" type="number" min="1" value="1" oninput="changeCopies(0)" class="flex-1 h-9 text-center rounded-xl border border-slate-300 text-sm font-extrabold text-slate-800 focus:outline-none focus:ring-2 focus:ring-royal-500" />
+          <button type="button" onclick="changeCopies(1)" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-extrabold text-sm flex items-center justify-center transition">+</button>
+        </div>
+      </div>
+
+      <!-- Print Action -->
+      <button type="button" onclick="printA4Now()" class="w-full py-3 rounded-xl bg-gradient-to-r from-royal-600 to-indigo-600 hover:from-royal-700 hover:to-indigo-700 text-white text-xs font-extrabold flex items-center justify-center gap-2 shadow-md transition">
+        <i data-lucide="printer" class="w-4 h-4"></i>
+        Print A4 Now
+      </button>
+    </aside>
+  </main>
+
+  <!-- ==================== VIEW 2: CUSTOMER UPLOAD (QR MOBILE) ==================== -->
+  <main id="view-customer" class="hidden no-print flex-1 max-w-lg w-full mx-auto px-4 py-6">
+    <div class="bg-white rounded-3xl shadow-xl border border-slate-200 overflow-hidden">
+      <!-- Mobile Header -->
+      <div class="bg-gradient-to-r from-royal-700 via-royal-600 to-indigo-600 p-5 text-white text-center">
+        <p class="text-[11px] font-bold uppercase tracking-widest text-royal-100">Scan to Print • Quick Upload</p>
+        <h2 class="text-xl font-extrabold mt-0.5">प्रिंटसाठी फाइल पाठवा</h2>
+      </div>
+
+      <div class="p-5 sm:p-6 space-y-5">
+        <!-- Active Center Badge -->
+        <div class="flex items-center justify-between px-3.5 py-2.5 rounded-2xl bg-royal-50 border border-royal-100 text-xs">
+          <span class="font-bold text-royal-900 flex items-center gap-1.5 truncate">
+            <i data-lucide="store" class="w-4 h-4 text-royal-600 shrink-0"></i>
+            <span id="cust-center-name-display" class="truncate">Lotus Computer Online Services</span>
+          </span>
+          <span id="cust-center-code-display" class="font-mono font-extrabold text-[10px] px-2 py-0.5 rounded-full bg-royal-700 text-white shrink-0">VLE-LOTUS01</span>
+        </div>
+
+        <!-- Customer Name -->
+        <div>
+          <label for="cust-name" class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-1.5">तुमचे नाव (पर्यायी)</label>
+          <input id="cust-name" type="text" placeholder="उदा. राहुल पाटील" class="w-full px-4 py-2.5 rounded-2xl border border-slate-300 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-royal-500" />
+        </div>
+
+        <!-- 4 Category Cards -->
+        <div>
+          <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2">फाइल प्रकार निवडा</label>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button type="button" onclick="setCustomerCategory('image')" id="cat-image" class="cust-cat-btn p-3 rounded-2xl border-2 border-royal-600 bg-royal-50 text-royal-900 text-xs font-extrabold flex items-center gap-2 transition">
+              <i data-lucide="image" class="w-4 h-4 text-royal-600"></i> Image / Photo
+            </button>
+            <button type="button" onclick="setCustomerCategory('id')" id="cat-id" class="cust-cat-btn p-3 rounded-2xl border-2 border-slate-200 bg-white text-slate-600 text-xs font-extrabold flex items-center gap-2 transition">
+              <i data-lucide="credit-card" class="w-4 h-4 text-amber-600"></i> ID Card (F+B)
+            </button>
+            <button type="button" onclick="setCustomerCategory('pdf')" id="cat-pdf" class="cust-cat-btn p-3 rounded-2xl border-2 border-slate-200 bg-white text-slate-600 text-xs font-extrabold flex items-center gap-2 transition">
+              <i data-lucide="file-text" class="w-4 h-4 text-rose-600"></i> Multi-PDF
+            </button>
+            <button type="button" onclick="setCustomerCategory('word')" id="cat-word" class="cust-cat-btn p-3 rounded-2xl border-2 border-slate-200 bg-white text-slate-600 text-xs font-extrabold flex items-center gap-2 transition">
+              <i data-lucide="file-type" class="w-4 h-4 text-blue-600"></i> Word (.docx)
+            </button>
+          </div>
+        </div>
+
+        <!-- File Input Dropzone -->
+        <div class="border-2 border-dashed border-royal-300 bg-royal-50/40 rounded-2xl p-4 text-center space-y-2">
+          <input id="cust-file-input" type="file" multiple accept="image/*,.pdf,.doc,.docx" onchange="handleMultiFileSelect(event)" class="hidden" />
+          <label for="cust-file-input" class="cursor-pointer flex flex-col items-center gap-1.5">
+            <div class="w-11 h-11 rounded-2xl bg-royal-100 text-royal-700 flex items-center justify-center">
+              <i data-lucide="upload-cloud" class="w-6 h-6"></i>
+            </div>
+            <span class="text-xs font-extrabold text-royal-900">येथे क्लिक करून फाइल निवडा</span>
+            <span id="selected-files-label" class="text-[11px] font-medium text-slate-500">JPG, PNG, PDF, DOC/DOCX (एकापेक्षा जास्त चालतील)</span>
+          </label>
+        </div>
+
+        <!-- Prominent Print Mode Selector (B&W vs Color Print) -->
+        <div>
+          <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2">प्रिंट प्रकार निवडा (Print Mode)</label>
+          <div class="grid grid-cols-2 gap-3">
+            <button type="button" id="cust-mode-bw" onclick="setCustomerPrintMode('bw')" class="p-3.5 rounded-2xl border-2 border-slate-800 bg-slate-800 text-white font-extrabold text-xs sm:text-sm flex flex-col items-center gap-1 transition shadow-md">
+              <i data-lucide="contrast" class="w-5 h-5"></i>
+              <span>Black & White (B&W)</span>
+              <span id="cust-bw-rate-label" class="text-[10px] font-bold opacity-90">₹2 / पेज</span>
+            </button>
+            <button type="button" id="cust-mode-color" onclick="setCustomerPrintMode('color')" class="p-3.5 rounded-2xl border-2 border-slate-200 bg-white text-slate-700 font-extrabold text-xs sm:text-sm flex flex-col items-center gap-1 transition hover:border-royal-300">
+              <i data-lucide="palette" class="w-5 h-5 text-royal-600"></i>
+              <span>Color Print</span>
+              <span id="cust-color-rate-label" class="text-[10px] font-bold opacity-75">₹10 / पेज</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Quick Demo Add Buttons -->
+        <div class="pt-1">
+          <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5 text-center">Quick Demo Test</p>
+          <div class="grid grid-cols-4 gap-1.5">
+            <button type="button" onclick="addDemoJob('image')" class="py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-[10px] font-bold text-slate-700">+ Image</button>
+            <button type="button" onclick="addDemoJob('id')" class="py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-[10px] font-bold text-amber-800">+ ID Card</button>
+            <button type="button" onclick="addDemoJob('pdf')" class="py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-[10px] font-bold text-rose-800">+ 3 PDFs</button>
+            <button type="button" onclick="addDemoJob('word')" class="py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-[10px] font-bold text-blue-800">+ Word</button>
+          </div>
+        </div>
+
+        <!-- Customer Live Bill & Direct UPI Pay Button -->
+        <div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 space-y-2">
+          <div class="flex items-center justify-between text-xs font-extrabold text-emerald-900">
+            <span>एकूण प्रिंट बिल:</span>
+            <span id="cust-bill-amount" class="text-sm font-black text-emerald-700">₹2</span>
+          </div>
+          <a id="cust-upi-pay-link" href="#" onclick="handleUpiDirectClick(event)" class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-indigo-600 to-royal-600 hover:from-indigo-700 hover:to-royal-700 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm transition">
+            <i data-lucide="smartphone" class="w-4 h-4"></i>
+            <span id="cust-upi-btn-text">Pay ₹2 via GPay / PhonePe / Paytm</span>
+          </a>
+        </div>
+
+        <!-- Submit Button -->
+        <button type="button" onclick="submitCustomerJob()" class="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-extrabold text-sm shadow-lg shadow-emerald-200 flex items-center justify-center gap-2 transition">
+          <i data-lucide="send" class="w-4 h-4"></i>
+          प्रिंटसाठी पाठवा (Send to Shop PC)
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <!-- ==================== VIEW 3: COUNTER QR STAND ==================== -->
+  <main id="view-qr" class="hidden no-print flex-1 max-w-md w-full mx-auto px-4 py-8">
+    <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden text-center">
+      <div class="bg-gradient-to-r from-royal-800 via-royal-600 to-indigo-600 text-white px-6 py-7">
+        <span class="inline-block px-3 py-1 rounded-full bg-white/15 text-[11px] font-bold uppercase tracking-widest mb-2">VLE Mitra • Smart Print</span>
+        <h2 id="qr-center-title" class="text-2xl font-extrabold leading-tight">Lotus Computer<br />Online Services</h2>
+        <p class="text-xs text-royal-100 font-semibold mt-1">CSC / आपले सरकार सेवा केंद्र</p>
+      </div>
+
+      <div class="px-6 py-7 space-y-5">
+        <div>
+          <p class="text-xl font-extrabold text-royal-900">स्कॅन करा आणि प्रिंट पाठवा</p>
+          <p class="text-xs font-medium text-slate-500 mt-1">No App Download • थेट मोबाईलवरून आधार/कागदपत्रे पाठवा</p>
+        </div>
+
+        <!-- QR Container -->
+        <div class="inline-flex p-4 bg-white rounded-3xl shadow-inner border-2 border-dashed border-royal-300">
+          <div id="counter-qr-code" class="flex items-center justify-center"></div>
+        </div>
+
+        <div class="bg-royal-50 rounded-2xl p-3 border border-royal-100 space-y-1">
+          <p class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Center Code: <span id="qr-center-code" class="font-mono text-royal-800">VLE-LOTUS01</span></p>
+          <p id="qr-link-display" class="text-xs font-mono font-bold text-royal-800 break-all mt-0.5"></p>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <button onclick="copyQrLink()" class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-extrabold flex items-center justify-center gap-1.5 transition">
+            <i data-lucide="copy" class="w-4 h-4"></i> Copy Link
+          </button>
+          <button onclick="regenerateQrToken()" class="py-2.5 px-3 rounded-xl bg-royal-100 hover:bg-royal-200 text-royal-900 text-xs font-extrabold flex items-center justify-center gap-1.5 transition">
+            <i data-lucide="refresh-cw" class="w-4 h-4"></i> Regenerate QR
+          </button>
+        </div>
+        <button onclick="window.print()" class="w-full py-3 rounded-xl bg-royal-600 hover:bg-royal-700 text-white text-xs font-extrabold flex items-center justify-center gap-2 shadow-sm transition">
+          <i data-lucide="printer" class="w-4 h-4"></i> Print Counter Poster
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <!-- ==================== VIEW 4: VLE MITRA SETUP & RATES ==================== -->
+  <main id="view-agent" class="hidden no-print flex-1 max-w-4xl w-full mx-auto px-4 py-8">
+    <div class="bg-white rounded-3xl border border-slate-200 shadow-lg p-6 sm:p-8 grid grid-cols-1 md:grid-cols-2 gap-8">
+
+      <!-- Left: Center Profile & Print Rates -->
+      <div class="space-y-4">
+        <h3 class="text-sm font-extrabold text-royal-900 flex items-center gap-2">
+          <i data-lucide="store" class="w-4 h-4 text-royal-600"></i>
+          1. VLE Mitra Center Profile & Rates
+        </h3>
+        <div>
+          <label for="center-name-input" class="block text-xs font-bold text-slate-600 mb-1">Center Name (तुमच्या सेंटरचे नाव)</label>
+          <input id="center-name-input" type="text" value="Lotus Computer Online Services" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-royal-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Unique Center Code (युनिक सेंटर कोड)</label>
+          <div class="flex items-center gap-2">
+            <input id="center-code-input" type="text" readonly class="flex-1 px-3.5 py-2.5 rounded-xl border border-royal-200 bg-royal-50 font-mono text-sm font-extrabold text-royal-900 tracking-wider" />
+            <button type="button" onclick="regenerateCenterCode()" class="px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition" title="Generate New Center Code">
+              <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="rate-bw-input" class="block text-xs font-bold text-slate-600 mb-1">B&W Print Rate (₹)</label>
+            <input id="rate-bw-input" type="number" min="1" step="0.5" value="2" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-royal-500" />
+          </div>
+          <div>
+            <label for="rate-color-input" class="block text-xs font-bold text-slate-600 mb-1">Color Print Rate (₹)</label>
+            <input id="rate-color-input" type="number" min="1" step="0.5" value="10" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-royal-500" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="vle-upi-input" class="block text-xs font-bold text-slate-600 mb-1">UPI ID (GPay / PhonePe / Paytm)</label>
+            <input id="vle-upi-input" type="text" value="9822000000@ybl" placeholder="उदा. 9822000000@ybl" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-royal-500" />
+          </div>
+          <div>
+            <label for="vle-payee-input" class="block text-xs font-bold text-slate-600 mb-1">UPI Payee Name (नाव)</label>
+            <input id="vle-payee-input" type="text" value="Lotus Computer" placeholder="उदा. Lotus Computer" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-royal-500" />
+          </div>
+        </div>
+        <button type="button" onclick="saveVleSettings()" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm flex items-center justify-center gap-2 transition">
+          <i data-lucide="save" class="w-4 h-4"></i>
+          Save Center Code & Print Rates
+        </button>
+
+        <hr class="border-slate-100 my-2" />
+        <div>
+          <label for="agent-phone" class="block text-xs font-bold text-slate-600 mb-1">Registered WhatsApp / Phone Number</label>
+          <input id="agent-phone" type="text" value="+91 98220 00000" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-royal-500" />
+        </div>
+      </div>
+
+      <!-- Right: Windows PC Agent Pairing -->
+      <div class="space-y-4">
+        <h3 class="text-sm font-extrabold text-royal-900 flex items-center gap-2">
+          <i data-lucide="laptop" class="w-4 h-4 text-royal-600"></i>
+          2. Windows Print Agent Pairing
+        </h3>
+        <p class="text-xs text-slate-500 leading-relaxed">
+          प्रिंटर जोडलेल्या Windows PC वर AutoPrint एजंट इन्स्टॉल करून खालील सिक्रेट टोकन टाका, जेणेकरून ब्राउझर डायलॉगशिवाय थेट प्रिंट निघेल.
+        </p>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Secret Pairing Token</label>
+          <div class="flex items-center gap-2">
+            <input id="agent-token-input" type="text" readonly class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 font-mono text-sm font-extrabold text-slate-800" />
+            <button type="button" onclick="regenerateAgentToken()" class="px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition" title="New Token">
+              <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+        <div class="p-4 rounded-2xl bg-royal-50 border border-royal-100 space-y-2">
+          <p class="text-xs font-extrabold text-royal-900">Ready for VLE Mitra Integration</p>
+          <p class="text-[11px] text-slate-600">हा युनिक सेंटर कोड (`centerCode`) आणि प्रिंट रेट्स (`bwRate`, `colorRate`) थेट तुमच्या Firebase Firestore मध्ये सेव्ह करून प्रत्येक VLE साठी वेगळा Print Inbox देता येईल.</p>
+        </div>
+        <button type="button" onclick="showToast('Windows Print Agent installer Phase 2 मध्ये जोडला जाईल!', 'info')" class="w-full py-3 rounded-xl bg-royal-600 hover:bg-royal-700 text-white text-xs font-extrabold flex items-center justify-center gap-2 shadow-sm transition">
+          <i data-lucide="download" class="w-4 h-4"></i>
+          Download AutoPrint Agent (.exe)
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <!-- Hidden Print-Only Container -->
+  <div id="print-only-area" class="hidden"></div>
+
+  <!-- UPI Payment QR Modal -->
+  <div id="upi-modal" class="hidden no-print fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 max-w-sm w-full overflow-hidden text-center">
+      <div class="bg-gradient-to-r from-emerald-600 to-teal-600 text-white p-5">
+        <p class="text-[11px] font-bold uppercase tracking-widest opacity-90">Instant UPI Payment</p>
+        <h3 id="upi-modal-amount" class="text-3xl font-black mt-1">₹2</h3>
+        <p id="upi-modal-payee" class="text-xs font-bold opacity-95 mt-0.5">Lotus Computer • 9822000000@ybl</p>
+      </div>
+      <div class="p-6 space-y-4">
+        <div class="inline-flex p-3 bg-white rounded-2xl border-2 border-dashed border-emerald-300">
+          <div id="upi-modal-qr"></div>
+        </div>
+        <p class="text-xs font-medium text-slate-500">कोणत्याही UPI अ‍ॅपने (GPay / PhonePe / Paytm) स्कॅन करा किंवा खालील बटण दाबा.</p>
+        <a id="upi-modal-deep-link" href="#" onclick="handleUpiDirectClick(event)" class="w-full py-3 rounded-xl bg-gradient-to-r from-indigo-600 to-royal-600 hover:from-indigo-700 hover:to-royal-700 text-white text-xs font-extrabold flex items-center justify-center gap-2 shadow-sm transition">
+          <i data-lucide="external-link" class="w-4 h-4"></i> Open GPay / PhonePe / Paytm
+        </a>
+        <button type="button" onclick="closeUpiPayModal()" class="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">Close (बंद करा)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="no-print"></div>
+
+  <!-- ==================== APPLICATION SCRIPT ==================== -->
+  <script>
+    // Configure PDF.js Worker
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
+    // ==================== STATE ====================
+    let qrToken = Math.random().toString(36).substring(2, 8).toUpperCase();
+    let agentToken = 'LOTUS-' + Math.random().toString(36).substring(2, 8).toUpperCase();
+    let centerName = 'Lotus Computer Online Services';
+    let centerCode = 'VLE-' + Math.random().toString(36).substring(2, 8).toUpperCase();
+    let bwRate = 2;
+    let colorRate = 10;
+    let vleUpiId = '9822000000@ybl';
+    let vlePayeeName = 'Lotus Computer';
+    let qrInstance = null;
+    let upiQrInstance = null;
+    let activeLayout = 'front-back';
+    let activeFilter = 'original';
+    let adminPrintMode = 'bw';
+    let customerCategory = 'image';
+    let customerPrintMode = 'bw';
+    let inboxFilter = 'all';
+    let currentTab = 'admin';
+    let imageRotation = 0;
+    let activePdfIndex = 0;
+    let stagedFiles = [];
+
+    // Sample SVG Data URIs for instant zero-network demo previews
+    const SAMPLE_ID_FRONT = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="520" height="328" viewBox="0 0 520 328">
+        <rect width="520" height="328" rx="18" fill="#ffffff" stroke="#e2e8f0" stroke-width="4"/>
+        <rect width="520" height="58" rx="16" fill="#7c3aed"/>
+        <text x="260" y="36" fill="#ffffff" font-family="sans-serif" font-size="22" font-weight="bold" text-anchor="middle">IDENTITY CARD • FRONT</text>
+        <rect x="28" y="84" width="120" height="145" rx="10" fill="#ede9fe" stroke="#c4b5fd" stroke-width="2"/>
+        <circle cx="88" cy="134" r="28" fill="#7c3aed"/>
+        <path d="M48 212 C48 176, 128 176, 128 212" fill="#7c3aed"/>
+        <rect x="172" y="96" width="280" height="18" rx="6" fill="#334155"/>
+        <rect x="172" y="130" width="210" height="14" rx="5" fill="#94a3b8"/>
+        <rect x="172" y="160" width="240" height="14" rx="5" fill="#94a3b8"/>
+        <rect x="172" y="190" width="160" height="14" rx="5" fill="#cbd5e1"/>
+        <text x="260" y="286" fill="#4c1d95" font-family="monospace" font-size="26" font-weight="bold" text-anchor="middle" letter-spacing="4">XXXX XXXX 0000</text>
+      </svg>`
+    );
+
+    const SAMPLE_ID_BACK = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="520" height="328" viewBox="0 0 520 328">
+        <rect width="520" height="328" rx="18" fill="#ffffff" stroke="#e2e8f0" stroke-width="4"/>
+        <rect width="520" height="58" rx="16" fill="#4c1d95"/>
+        <text x="260" y="36" fill="#ffffff" font-family="sans-serif" font-size="22" font-weight="bold" text-anchor="middle">IDENTITY CARD • BACK</text>
+        <rect x="34" y="88" width="280" height="16" rx="5" fill="#64748b"/>
+        <rect x="34" y="118" width="260" height="14" rx="5" fill="#94a3b8"/>
+        <rect x="34" y="144" width="240" height="14" rx="5" fill="#94a3b8"/>
+        <rect x="34" y="170" width="190" height="14" rx="5" fill="#cbd5e1"/>
+        <rect x="355" y="92" width="130" height="130" rx="10" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="2"/>
+        <text x="420" y="162" fill="#475569" font-family="monospace" font-size="18" font-weight="bold" text-anchor="middle">QR CODE</text>
+        <text x="260" y="286" fill="#4c1d95" font-family="monospace" font-size="26" font-weight="bold" text-anchor="middle" letter-spacing="4">XXXX XXXX 0000</text>
+      </svg>`
+    );
+
+    const SAMPLE_DOC_IMG = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="520" height="720" viewBox="0 0 520 720">
+        <rect width="520" height="720" fill="#ffffff" stroke="#e2e8f0" stroke-width="3"/>
+        <text x="260" y="70" fill="#1e293b" font-family="sans-serif" font-size="26" font-weight="bold" text-anchor="middle">अर्ज / APPLICATION FORM</text>
+        <line x1="60" y1="95" x2="460" y2="95" stroke="#7c3aed" stroke-width="3"/>
+        <rect x="60" y="130" width="400" height="14" rx="4" fill="#cbd5e1"/>
+        <rect x="60" y="162" width="360" height="14" rx="4" fill="#cbd5e1"/>
+        <rect x="60" y="194" width="390" height="14" rx="4" fill="#cbd5e1"/>
+        <rect x="60" y="250" width="400" height="14" rx="4" fill="#e2e8f0"/>
+        <rect x="60" y="282" width="340" height="14" rx="4" fill="#e2e8f0"/>
+        <rect x="60" y="314" width="380" height="14" rx="4" fill="#e2e8f0"/>
+        <circle cx="120" cy="560" r="46" fill="none" stroke="#7c3aed" stroke-width="3" stroke-dasharray="6,4"/>
+        <text x="120" y="566" fill="#7c3aed" font-family="sans-serif" font-size="14" font-weight="bold" text-anchor="middle">STAMP</text>
+        <line x1="310" y1="590" x2="460" y2="590" stroke="#334155" stroke-width="2"/>
+        <text x="385" y="616" fill="#334155" font-family="sans-serif" font-size="14" font-weight="bold" text-anchor="middle">Signature</text>
+      </svg>`
+    );
+
+    let jobs = [
+      {
+        id: 101,
+        customer: 'राहुल पाटील',
+        type: 'id',
+        printMode: 'color',
+        copies: 1,
+        createdAt: Date.now() - 2 * 60 * 1000,
+        expiresAt: Date.now() + 58 * 60 * 1000,
+        files: [
+          { name: 'Aadhaar_Front.jpg', size: 245000, url: SAMPLE_ID_FRONT },
+          { name: 'Aadhaar_Back.jpg', size: 238000, url: SAMPLE_ID_BACK }
+        ]
+      },
+      {
+        id: 102,
+        customer: 'स्नेहा देशमुख',
+        type: 'image',
+        printMode: 'bw',
+        copies: 2,
+        createdAt: Date.now() - 5 * 60 * 1000,
+        expiresAt: Date.now() + 55 * 60 * 1000,
+        files: [
+          { name: 'Application_Form.jpg', size: 312000, url: SAMPLE_DOC_IMG }
+        ]
+      }
+    ];
+    let activeJobId = jobs[0].id;
+
+    // ==================== UTILITIES ====================
+    function formatBytes(bytes) {
+      if (!bytes || bytes === 0) return '0 KB';
+      const k = 1024;
+      if (bytes < k * k) return Math.round(bytes / k) + ' KB';
+      return (bytes / (k * k)).toFixed(1) + ' MB';
+    }
+
+    function formatCountdown(ms) {
+      if (ms <= 0) return 'Expired';
+      const totalSec = Math.floor(ms / 1000);
+      const mins = Math.floor(totalSec / 60);
+      const secs = totalSec % 60;
+      return `${mins}:${secs.toString().padStart(2, '0')}`;
+    }
+
+    function playChime() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(660, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.12);
+        gain.gain.setValueAtTime(0.08, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.26);
+      } catch (e) {}
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const colors = {
+        success: 'bg-emerald-600 text-white',
+        error: 'bg-rose-600 text-white',
+        info: 'bg-royal-800 text-white'
+      };
+      el.className = `${colors[type] || colors.info} px-4 py-2.5 rounded-xl shadow-xl text-xs font-bold flex items-center gap-2 transition-all duration-300`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 300);
+      }, 3200);
+    }
+
+    // ==================== NAVIGATION ====================
+    function switchTab(tab) {
+      currentTab = tab;
+      ['admin', 'customer', 'qr', 'agent'].forEach(t => {
+        document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById(`tab-${t}`);
+        if (t === tab) {
+          btn.className = 'tab-btn px-3 py-1.5 rounded-lg text-xs font-extrabold flex items-center gap-1.5 whitespace-nowrap transition bg-white text-royal-800 shadow-sm';
+        } else {
+          btn.className = 'tab-btn px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 whitespace-nowrap transition text-slate-600 hover:text-royal-700';
+        }
+      });
+
+      if (tab === 'qr') renderQrCode();
+      if (tab === 'agent') {
+        document.getElementById('agent-token-input').value = agentToken;
+        document.getElementById('center-name-input').value = centerName;
+        document.getElementById('center-code-input').value = centerCode;
+        document.getElementById('rate-bw-input').value = bwRate;
+        document.getElementById('rate-color-input').value = colorRate;
+        document.getElementById('vle-upi-input').value = vleUpiId;
+        document.getElementById('vle-payee-input').value = vlePayeeName;
+      }
+      updateBillAndRateDisplays();
+      lucide.createIcons();
+    }
+
+    // ==================== INBOX & JOBS ====================
+    function setInboxFilter(filter) {
+      inboxFilter = filter;
+      document.querySelectorAll('.inbox-filter-btn').forEach(btn => {
+        if (btn.dataset.filter === filter) {
+          btn.className = 'inbox-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-royal-600 text-white';
+        } else {
+          btn.className = 'inbox-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200';
+        }
+      });
+      renderInbox();
+    }
+
+    function renderInbox() {
+      const list = document.getElementById('inbox-list');
+      const badge = document.getElementById('inbox-count-badge');
+      badge.textContent = jobs.length;
+
+      const filtered = inboxFilter === 'all' ? jobs : jobs.filter(j => j.type === inboxFilter);
+      if (!filtered.length) {
+        list.innerHTML = `<div class="text-center py-8 text-xs font-medium text-slate-400">या कॅटेगरीमध्ये कोणताही जॉब नाही.</div>`;
+        return;
+      }
+
+      const typeStyles = {
+        id: 'bg-amber-100 text-amber-800',
+        image: 'bg-royal-100 text-royal-800',
+        pdf: 'bg-rose-100 text-rose-800',
+        word: 'bg-blue-100 text-blue-800'
+      };
+
+      list.innerHTML = filtered.map(job => {
+        const isActive = job.id === activeJobId;
+        const modeBadge = job.printMode === 'color'
+          ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-extrabold bg-gradient-to-r from-pink-500 to-royal-600 text-white">COLOR</span>`
+          : `<span class="px-1.5 py-0.5 rounded text-[9px] font-extrabold bg-slate-800 text-white">B&W</span>`;
+
+        return `
+          <div onclick="selectJob(${job.id})" class="cursor-pointer p-3 rounded-xl border transition ${isActive ? 'border-royal-500 bg-royal-50/70 shadow-sm' : 'border-slate-200 bg-white hover:border-royal-300'}">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <p class="text-xs font-extrabold text-slate-800 truncate">#${job.id} • ${job.customer}</p>
+                <div class="flex items-center gap-1.5 mt-1 flex-wrap">
+                  <span class="px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase ${typeStyles[job.type] || typeStyles.image}">${job.type}</span>
+                  ${modeBadge}
+                  <span class="text-[10px] font-semibold text-slate-500">${job.files.length} file(s)</span>
+                </div>
+              </div>
+              <button onclick="event.stopPropagation(); deleteJob(${job.id})" class="text-slate-400 hover:text-rose-600 p-1 rounded-lg hover:bg-rose-50 transition" title="Delete">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+            <div class="mt-2 pt-1.5 border-t border-slate-100 flex items-center justify-between text-[10px] text-slate-500 font-bold">
+              <span>Copies: ${job.copies}</span>
+              <span class="font-mono text-amber-700" data-expire="${job.expiresAt}">⏱ ${formatCountdown(job.expiresAt - Date.now())}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      lucide.createIcons();
+    }
+
+    function selectJob(id) {
+      activeJobId = id;
+      activePdfIndex = 0;
+      imageRotation = 0;
+      const job = jobs.find(j => j.id === id);
+      if (job) {
+        adminPrintMode = job.printMode || 'bw';
+        activeFilter = adminPrintMode === 'bw' ? 'bw' : 'original';
+        activeLayout = job.type === 'id' ? 'front-back' : 'full';
+        const copiesEl = document.getElementById('copies-input');
+        if (copiesEl) copiesEl.value = job.copies || 1;
+      }
+      renderInbox();
+      renderControlStates();
+      renderA4Canvas();
+    }
+
+    function deleteJob(id) {
+      jobs = jobs.filter(j => j.id !== id);
+      if (activeJobId === id) {
+        activeJobId = jobs.length ? jobs[0].id : null;
+      }
+      renderInbox();
+      renderControlStates();
+      renderA4Canvas();
+      showToast('जॉब इनबॉक्समधून काढला आहे.', 'info');
+    }
+
+    // ==================== CONTROLS & BILLING ====================
+    function setAdminPrintMode(mode) {
+      adminPrintMode = mode;
+      activeFilter = mode === 'bw' ? 'bw' : 'original';
+      const job = jobs.find(j => j.id === activeJobId);
+      if (job) job.printMode = mode;
+      renderInbox();
+      renderControlStates();
+      renderA4Canvas();
+    }
+
+    function setLayout(layout) {
+      activeLayout = layout;
+      renderControlStates();
+      renderA4Canvas();
+    }
+
+    function setFilter(filter) {
+      activeFilter = filter;
+      renderControlStates();
+      renderA4Canvas();
+    }
+
+    function rotateImage() {
+      imageRotation = (imageRotation + 90) % 360;
+      renderA4Canvas();
+    }
+
+    function resetAdjustments() {
+      imageRotation = 0;
+      activeFilter = adminPrintMode === 'bw' ? 'bw' : 'original';
+      renderControlStates();
+      renderA4Canvas();
+    }
+
+    function changeCopies(delta) {
+      const input = document.getElementById('copies-input');
+      const next = Math.max(1, (parseInt(input.value, 10) || 1) + delta);
+      input.value = next;
+      const job = jobs.find(j => j.id === activeJobId);
+      if (job) job.copies = next;
+      renderInbox();
+      updateBillAndRateDisplays();
+    }
+
+    function renderControlStates() {
+      document.querySelectorAll('.layout-btn').forEach(btn => {
+        if (btn.dataset.layout === activeLayout) {
+          btn.classList.add('border-royal-600', 'bg-royal-50', 'text-royal-800');
+          btn.classList.remove('border-slate-200', 'text-slate-700');
+        } else {
+          btn.classList.remove('border-royal-600', 'bg-royal-50', 'text-royal-800');
+          btn.classList.add('border-slate-200', 'text-slate-700');
+        }
+      });
+
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        if (btn.dataset.filter === activeFilter) {
+          btn.classList.add('border-royal-600', 'bg-royal-50', 'text-royal-800');
+          btn.classList.remove('border-slate-200', 'text-slate-700');
+        } else {
+          btn.classList.remove('border-royal-600', 'bg-royal-50', 'text-royal-800');
+          btn.classList.add('border-slate-200', 'text-slate-700');
+        }
+      });
+
+      const admBw = document.getElementById('admin-mode-bw');
+      const admColor = document.getElementById('admin-mode-color');
+      if (admBw && admColor) {
+        if (adminPrintMode === 'bw') {
+          admBw.className = 'py-2.5 px-2.5 rounded-xl border-2 border-slate-800 bg-slate-800 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition shadow-sm';
+          admColor.className = 'py-2.5 px-2.5 rounded-xl border-2 border-slate-200 bg-white text-slate-600 text-xs font-extrabold flex items-center justify-center gap-1.5 transition hover:border-royal-300';
+        } else {
+          admColor.className = 'py-2.5 px-2.5 rounded-xl border-2 border-transparent bg-gradient-to-r from-pink-500 via-royal-600 to-indigo-500 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition shadow-sm';
+          admBw.className = 'py-2.5 px-2.5 rounded-xl border-2 border-slate-200 bg-white text-slate-600 text-xs font-extrabold flex items-center justify-center gap-1.5 transition hover:border-slate-400';
+        }
+      }
+
+      updateBillAndRateDisplays();
+    }
+
+    function updateBillAndRateDisplays() {
+      const job = jobs.find(j => j.id === activeJobId);
+      const copies = parseInt(document.getElementById('copies-input')?.value, 10) || (job ? job.copies : 1) || 1;
+      const pages = job ? (job.type === 'pdf' && job.files.length ? job.files.length : 1) : 1;
+      const activeRate = adminPrintMode === 'color' ? colorRate : bwRate;
+      const totalBill = copies * pages * activeRate;
+
+      const billEl = document.getElementById('admin-bill-amount');
+      if (billEl) billEl.textContent = `₹${totalBill} (${pages}×${copies}×₹${activeRate})`;
+
+      const admPayBtn = document.getElementById('admin-pay-btn-text');
+      if (admPayBtn) admPayBtn.textContent = `Pay ₹${totalBill} (UPI / QR)`;
+
+      const custPages = stagedFiles.length ? (customerCategory === 'pdf' ? stagedFiles.length : 1) : 1;
+      const custRate = customerPrintMode === 'color' ? colorRate : bwRate;
+      const custTotal = custPages * custRate;
+      const custBillEl = document.getElementById('cust-bill-amount');
+      const custPayText = document.getElementById('cust-upi-btn-text');
+      const custPayLink = document.getElementById('cust-upi-pay-link');
+      if (custBillEl) custBillEl.textContent = `₹${custTotal}`;
+      if (custPayText) custPayText.textContent = `Pay ₹${custTotal} via GPay / PhonePe / Paytm`;
+      if (custPayLink) custPayLink.href = buildUpiUrl(custTotal);
+
+      const custBwLbl = document.getElementById('cust-bw-rate-label');
+      const custColorLbl = document.getElementById('cust-color-rate-label');
+      if (custBwLbl) custBwLbl.textContent = `₹${bwRate} / पेज`;
+      if (custColorLbl) custColorLbl.textContent = `₹${colorRate} / पेज`;
+
+      const custCenterName = document.getElementById('cust-center-name-display');
+      const custCenterCode = document.getElementById('cust-center-code-display');
+      if (custCenterName) custCenterName.textContent = centerName;
+      if (custCenterCode) custCenterCode.textContent = centerCode;
+
+      const qrCenterTitle = document.getElementById('qr-center-title');
+      const qrCenterCodeEl = document.getElementById('qr-center-code');
+      if (qrCenterTitle) qrCenterTitle.textContent = centerName;
+      if (qrCenterCodeEl) qrCenterCodeEl.textContent = centerCode;
+
+      const headerBadge = document.getElementById('header-center-badge');
+      if (headerBadge) headerBadge.textContent = centerCode;
+    }
+
+    // ==================== VLE SETTINGS ====================
+    function saveVleSettings() {
+      const nameVal = document.getElementById('center-name-input').value.trim();
+      const bwVal = parseFloat(document.getElementById('rate-bw-input').value);
+      const colorVal = parseFloat(document.getElementById('rate-color-input').value);
+      const upiVal = document.getElementById('vle-upi-input').value.trim();
+      const payeeVal = document.getElementById('vle-payee-input').value.trim();
+      if (nameVal) centerName = nameVal;
+      if (!isNaN(bwVal) && bwVal > 0) bwRate = bwVal;
+      if (!isNaN(colorVal) && colorVal > 0) colorRate = colorVal;
+      if (upiVal) vleUpiId = upiVal;
+      if (payeeVal) vlePayeeName = payeeVal;
+      updateBillAndRateDisplays();
+      showToast(`सेटिंग्ज सेव्ह झाल्या! (B&W ₹${bwRate} / Color ₹${colorRate} • UPI: ${vleUpiId})`, 'success');
+    }
+
+    function buildUpiUrl(amount) {
+      const amt = Number(amount || 0).toFixed(2);
+      const note = encodeURIComponent(`Print Bill - ${centerCode}`);
+      return `upi://pay?pa=${encodeURIComponent(vleUpiId)}&pn=${encodeURIComponent(vlePayeeName)}&am=${amt}&cu=INR&tn=${note}`;
+    }
+
+    function openUpiPayModal() {
+      const job = jobs.find(j => j.id === activeJobId);
+      const copies = parseInt(document.getElementById('copies-input')?.value, 10) || (job ? job.copies : 1) || 1;
+      const pages = job ? (job.type === 'pdf' && job.files.length ? job.files.length : 1) : 1;
+      const activeRate = adminPrintMode === 'color' ? colorRate : bwRate;
+      const totalBill = copies * pages * activeRate;
+      const upiUrl = buildUpiUrl(totalBill);
+
+      document.getElementById('upi-modal-amount').textContent = `₹${totalBill}`;
+      document.getElementById('upi-modal-payee').textContent = `${vlePayeeName} • ${vleUpiId}`;
+      document.getElementById('upi-modal-deep-link').href = upiUrl;
+
+      const qrBox = document.getElementById('upi-modal-qr');
+      qrBox.innerHTML = '';
+      upiQrInstance = new QRCode(qrBox, {
+        text: upiUrl,
+        width: 180,
+        height: 180,
+        colorDark: '#065f46',
+        colorLight: '#ffffff',
+        correctLevel: QRCode.CorrectLevel.H
+      });
+
+      document.getElementById('upi-modal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeUpiPayModal() {
+      document.getElementById('upi-modal').classList.add('hidden');
+    }
+
+    function handleUpiDirectClick(event) {
+      showToast('मोबाईलवर Google Pay / PhonePe / Paytm अ‍ॅप उघडत आहे...', 'success');
+    }
+
+    function regenerateCenterCode() {
+      centerCode = 'VLE-' + Math.random().toString(36).substring(2, 8).toUpperCase();
+      document.getElementById('center-code-input').value = centerCode;
+      updateBillAndRateDisplays();
+      showToast(`नवीन युनिक सेंटर कोड तयार झाला: ${centerCode}`, 'info');
+    }
+
+    function regenerateAgentToken() {
+      agentToken = 'LOTUS-' + Math.random().toString(36).substring(2, 8).toUpperCase();
+      document.getElementById('agent-token-input').value = agentToken;
+      showToast('नवीन Pairing Token तयार झाला!', 'info');
+    }
+
+    // ==================== A4 CANVAS & PDF.JS RENDERING ====================
+    function getFilterClass() {
+      if (activeFilter === 'bw') return 'filter-bw';
+      if (activeFilter === 'color') return 'filter-color';
+      if (activeFilter === 'crisp') return 'filter-crisp';
+      return 'filter-original';
+    }
+
+    function selectPdfPreview(index) {
+      activePdfIndex = index;
+      renderA4Canvas();
+    }
+
+    async function renderPdfToCanvas(url, canvasEl) {
+      if (!window.pdfjsLib || !url) return;
+      try {
+        const pdf = await pdfjsLib.getDocument(url).promise;
+        const page = await pdf.getPage(1);
+        const viewport = page.getViewport({ scale: 1.5 });
+        canvasEl.width = viewport.width;
+        canvasEl.height = viewport.height;
+        const ctx = canvasEl.getContext('2d');
+        await page.render({ canvasContext: ctx, viewport }).promise;
+      } catch (err) {
+        const ctx = canvasEl.getContext('2d');
+        canvasEl.width = 500;
+        canvasEl.height = 200;
+        ctx.fillStyle = '#475569';
+        ctx.font = 'bold 16px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('PDF Preview (Demo / Unable to parse file)', 250, 105);
+      }
+    }
+
+    function renderA4Canvas() {
+      const canvas = document.getElementById('a4-canvas');
+      const label = document.getElementById('active-job-label');
+      const pdfBar = document.getElementById('pdf-batch-toolbar');
+      const pdfPills = document.getElementById('pdf-batch-pills');
+      const job = jobs.find(j => j.id === activeJobId);
+
+      if (!job) {
+        label.textContent = 'कोणताही जॉब निवडलेला नाही';
+        pdfBar.classList.add('hidden');
+        canvas.innerHTML = `<div class="text-center text-slate-400 text-sm font-bold">इनबॉक्समधून जॉब निवडा किंवा नवीन अपलोड करा</div>`;
+        return;
+      }
+
+      label.textContent = `#${job.id} • ${job.customer} (${job.type.toUpperCase()})`;
+      const filterClass = getFilterClass();
+      const rotStyle = `transform: rotate(${imageRotation}deg); transition: transform 0.2s ease;`;
+
+      // PDF Job
+      if (job.type === 'pdf') {
+        pdfBar.classList.remove('hidden');
+        document.getElementById('pdf-batch-title').textContent = `Batch PDF Print Job (${job.files.length} files)`;
+        pdfPills.innerHTML = job.files.map((f, idx) => `
+          <button onclick="selectPdfPreview(${idx})" class="px-3 py-1.5 rounded-xl border text-[11px] font-bold whitespace-nowrap transition flex items-center gap-1.5 ${idx === activePdfIndex ? 'border-rose-500 bg-rose-50 text-rose-800 shadow-sm' : 'border-slate-200 bg-white text-slate-600 hover:border-rose-300'}">
+            <span class="px-1.5 py-0.5 rounded bg-rose-600 text-white text-[9px] font-extrabold">PDF</span>
+            <span>${f.name}</span>
+            <span class="text-[10px] text-slate-400">${formatBytes(f.size)}</span>
+          </button>
+        `).join('');
+
+        const activeFile = job.files[activePdfIndex] || job.files[0];
+        if (activeFile && activeFile.url) {
+          canvas.innerHTML = `<canvas id="pdf-render-canvas" class="max-w-full max-h-full object-contain ${filterClass}" style="${rotStyle}"></canvas>`;
+          renderPdfToCanvas(activeFile.url, document.getElementById('pdf-render-canvas'));
+        } else {
+          canvas.innerHTML = `
+            <div class="text-center p-8 space-y-3 ${filterClass}">
+              <div class="w-16 h-16 mx-auto rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center">
+                <i data-lucide="file-text" class="w-9 h-9"></i>
+              </div>
+              <p class="text-base font-extrabold text-slate-800">${activeFile ? activeFile.name : 'PDF Document'}</p>
+              <p class="text-xs text-slate-500">Demo PDF job ready for batch printing • ${formatBytes(activeFile?.size || 148000)}</p>
+            </div>`;
+          lucide.createIcons();
+        }
+        return;
+      }
+
+      pdfBar.classList.add('hidden');
+
+      // Word Job
+      if (job.type === 'word') {
+        const activeFile = job.files[0];
+        canvas.innerHTML = `
+          <div class="w-full h-full flex flex-col items-center justify-center p-8 text-center space-y-4 ${filterClass}">
+            <div class="w-20 h-20 rounded-3xl bg-blue-100 text-blue-700 flex items-center justify-center shadow-inner">
+              <i data-lucide="file-type" class="w-10 h-10"></i>
+            </div>
+            <div>
+              <p class="text-lg font-extrabold text-slate-900">${activeFile ? activeFile.name : 'Document.docx'}</p>
+              <p class="text-xs font-bold text-slate-500 mt-1">Microsoft Word File • ${formatBytes(activeFile?.size || 84000)}</p>
+            </div>
+            <div class="w-full max-w-sm border-t border-slate-200 pt-4 text-[11px] text-slate-500">
+              Word फाइल थेट प्रिंट करण्यासाठी <strong>Print A4 Now</strong> क्लिक करा किंवा डाउनलोड करून उघडा.
+            </div>
+          </div>`;
+        lucide.createIcons();
+        return;
+      }
+
+      // Image & ID Card Layouts
+      const frontSrc = job.files[0]?.url || SAMPLE_ID_FRONT;
+      const backSrc = job.files[1]?.url || SAMPLE_ID_BACK;
+
+      if (activeLayout === 'front-back') {
+        canvas.innerHTML = `
+          <div class="w-full h-full flex flex-col items-center justify-center gap-6 p-6">
+            <div class="w-3/4 id-card-box shadow-sm"><img src="${frontSrc}" class="w-full h-full object-contain ${filterClass}" style="${rotStyle}" /></div>
+            <div class="w-3/4 id-card-box shadow-sm"><img src="${backSrc}" class="w-full h-full object-contain ${filterClass}" style="${rotStyle}" /></div>
+          </div>`;
+      } else if (activeLayout === '2-side') {
+        canvas.innerHTML = `
+          <div class="w-full h-full grid grid-cols-2 gap-4 items-center p-4">
+            <div class="id-card-box shadow-sm"><img src="${frontSrc}" class="w-full h-full object-contain ${filterClass}" style="${rotStyle}" /></div>
+            <div class="id-card-box shadow-sm"><img src="${backSrc}" class="w-full h-full object-contain ${filterClass}" style="${rotStyle}" /></div>
+          </div>`;
+      } else if (activeLayout === '4-id') {
+        canvas.innerHTML = `
+          <div class="w-full h-full grid grid-cols-2 gap-3 content-center p-4">
+            ${Array(4).fill(0).map((_, i) => `<div class="id-card-box"><img src="${i % 2 === 0 ? frontSrc : backSrc}" class="w-full h-full object-contain ${filterClass}" style="${rotStyle}" /></div>`).join('')}
+          </div>`;
+      } else if (activeLayout === '8-id') {
+        canvas.innerHTML = `
+          <div class="w-full h-full grid grid-cols-2 gap-2 content-center p-3">
+            ${Array(8).fill(0).map((_, i) => `<div class="id-card-box"><img src="${i % 2 === 0 ? frontSrc : backSrc}" class="w-full h-full object-contain ${filterClass}" style="${rotStyle}" /></div>`).join('')}
+          </div>`;
+      } else if (activeLayout === '1-id') {
+        canvas.innerHTML = `
+          <div class="w-3/4 id-card-box shadow-md">
+            <img src="${frontSrc}" class="w-full h-full object-contain ${filterClass}" style="${rotStyle}" />
+          </div>`;
+      } else if (activeLayout === '2-per-page') {
+        canvas.innerHTML = `
+          <div class="w-full h-full flex flex-col items-center justify-around p-4 gap-3">
+            <img src="${frontSrc}" class="max-h-[46%] object-contain border border-dashed border-slate-200 rounded-lg ${filterClass}" style="${rotStyle}" />
+            <img src="${frontSrc}" class="max-h-[46%] object-contain border border-dashed border-slate-200 rounded-lg ${filterClass}" style="${rotStyle}" />
+          </div>`;
+      } else {
+        canvas.innerHTML = `<img src="${frontSrc}" class="max-w-full max-h-full object-contain ${filterClass}" style="${rotStyle}" />`;
+      }
+    }
+
+    function printA4Now() {
+      const printArea = document.getElementById('print-only-area');
+      const sourceCanvas = document.getElementById('a4-canvas');
+      if (!sourceCanvas) return;
+      printArea.innerHTML = sourceCanvas.innerHTML;
+      printArea.className = adminPrintMode === 'bw' ? 'print-bw' : '';
+      const origPdfCanvas = document.getElementById('pdf-render-canvas');
+      const printPdfCanvas = printArea.querySelector('canvas');
+      if (origPdfCanvas && printPdfCanvas) {
+        printPdfCanvas.width = origPdfCanvas.width;
+        printPdfCanvas.height = origPdfCanvas.height;
+        printPdfCanvas.getContext('2d').drawImage(origPdfCanvas, 0, 0);
+      }
+      window.print();
+    }
+
+    // ==================== CUSTOMER UPLOAD ====================
+    function setCustomerCategory(cat) {
+      customerCategory = cat;
+      ['image', 'id', 'pdf', 'word'].forEach(c => {
+        const btn = document.getElementById(`cat-${c}`);
+        if (c === cat) {
+          btn.className = 'cust-cat-btn p-3 rounded-2xl border-2 border-royal-600 bg-royal-50 text-royal-900 text-xs font-extrabold flex items-center gap-2 transition';
+        } else {
+          btn.className = 'cust-cat-btn p-3 rounded-2xl border-2 border-slate-200 bg-white text-slate-600 text-xs font-extrabold flex items-center gap-2 transition';
+        }
+      });
+    }
+
+    function setCustomerPrintMode(mode) {
+      customerPrintMode = mode;
+      const bwBtn = document.getElementById('cust-mode-bw');
+      const colorBtn = document.getElementById('cust-mode-color');
+      if (mode === 'bw') {
+        bwBtn.className = 'p-3.5 rounded-2xl border-2 border-slate-800 bg-slate-800 text-white font-extrabold text-xs sm:text-sm flex flex-col items-center gap-1 transition shadow-md';
+        colorBtn.className = 'p-3.5 rounded-2xl border-2 border-slate-200 bg-white text-slate-700 font-extrabold text-xs sm:text-sm flex flex-col items-center gap-1 transition hover:border-royal-300';
+      } else {
+        colorBtn.className = 'p-3.5 rounded-2xl border-2 border-transparent bg-gradient-to-r from-pink-500 via-royal-600 to-indigo-500 text-white font-extrabold text-xs sm:text-sm flex flex-col items-center gap-1 transition shadow-md';
+        bwBtn.className = 'p-3.5 rounded-2xl border-2 border-slate-200 bg-white text-slate-700 font-extrabold text-xs sm:text-sm flex flex-col items-center gap-1 transition hover:border-slate-400';
+      }
+    }
+
+    function handleMultiFileSelect(event) {
+      const files = Array.from(event.target.files || []);
+      if (!files.length) return;
+      stagedFiles = files.map(file => ({
+        name: file.name,
+        size: file.size,
+        url: URL.createObjectURL(file)
+      }));
+      document.getElementById('selected-files-label').textContent = `${files.length} फाइल निवडल्या: ${files.map(f => f.name).join(', ')}`;
+
+      const first = files[0].name.toLowerCase();
+      if (first.endsWith('.pdf')) setCustomerCategory('pdf');
+      else if (first.endsWith('.doc') || first.endsWith('.docx')) setCustomerCategory('word');
+    }
+
+    function addDemoJob(type) {
+      const nextId = jobs.length ? Math.max(...jobs.map(j => j.id)) + 1 : 101;
+      const demoFiles = {
+        image: [{ name: 'Form_Photo.jpg', size: 215000, url: SAMPLE_DOC_IMG }],
+        id: [
+          { name: 'PAN_Front.jpg', size: 198000, url: SAMPLE_ID_FRONT },
+          { name: 'PAN_Back.jpg', size: 190000, url: SAMPLE_ID_BACK }
+        ],
+        pdf: [
+          { name: 'POLICE_VERIFICATION.pdf', size: 148000, url: '' },
+          { name: 'Income_Certificate.pdf', size: 210000, url: '' },
+          { name: 'Ration_Card.pdf', size: 320000, url: '' }
+        ],
+        word: [{ name: 'Marathi_Biodata.docx', size: 84000, url: '' }]
+      };
+
+      const newJob = {
+        id: nextId,
+        customer: document.getElementById('cust-name').value.trim() || 'ग्राहक (Demo)',
+        type,
+        printMode: customerPrintMode,
+        copies: 1,
+        createdAt: Date.now(),
+        expiresAt: Date.now() + 60 * 60 * 1000,
+        files: demoFiles[type] || demoFiles.image
+      };
+      jobs.unshift(newJob);
+      playChime();
+      showToast(`नवीन ${type.toUpperCase()} जॉब (#${nextId}) इनबॉक्समध्ये आला!`, 'success');
+      switchTab('admin');
+      selectJob(newJob.id);
+    }
+
+    function submitCustomerJob() {
+      if (!stagedFiles.length) {
+        addDemoJob(customerCategory);
+        return;
+      }
+      const nextId = jobs.length ? Math.max(...jobs.map(j => j.id)) + 1 : 101;
+      const newJob = {
+        id: nextId,
+        customer: document.getElementById('cust-name').value.trim() || 'ग्राहक',
+        type: customerCategory,
+        printMode: customerPrintMode,
+        copies: 1,
+        createdAt: Date.now(),
+        expiresAt: Date.now() + 60 * 60 * 1000,
+        files: [...stagedFiles]
+      };
+      stagedFiles = [];
+      document.getElementById('cust-file-input').value = '';
+      document.getElementById('selected-files-label').textContent = 'JPG, PNG, PDF, DOC/DOCX (एकापेक्षा जास्त चालतील)';
+
+      jobs.unshift(newJob);
+      playChime();
+      showToast(`तुमचा जॉब (#${nextId}) प्रिंटसाठी पाठवला आहे!`, 'success');
+      switchTab('admin');
+      selectJob(newJob.id);
+    }
+
+    // ==================== COUNTER QR CODE ====================
+    function getUploadUrl() {
+      const base = window.location.href.split('#')[0].split('?')[0];
+      return `${base}?center=${encodeURIComponent(centerCode)}&token=${qrToken}`;
+    }
+
+    function renderQrCode() {
+      const url = getUploadUrl();
+      document.getElementById('qr-link-display').textContent = url;
+      updateBillAndRateDisplays();
+      const container = document.getElementById('counter-qr-code');
+      container.innerHTML = '';
+      qrInstance = new QRCode(container, {
+        text: url,
+        width: 196,
+        height: 196,
+        colorDark: '#4c1d95',
+        colorLight: '#ffffff',
+        correctLevel: QRCode.CorrectLevel.H
+      });
+    }
+
+    function copyQrLink() {
+      const url = getUploadUrl();
+      const temp = document.createElement('textarea');
+      temp.value = url;
+      document.body.appendChild(temp);
+      temp.select();
+      document.execCommand('copy');
+      temp.remove();
+      showToast('QR अपलोड लिंक कॉपी केली!', 'success');
+    }
+
+    function regenerateQrToken() {
+      qrToken = Math.random().toString(36).substring(2, 8).toUpperCase();
+      renderQrCode();
+      showToast('जुना QR बंद करून नवीन QR कोड तयार केला!', 'info');
+    }
+
+    // ==================== LIVE 60-MIN COUNTDOWN TIMER ====================
+    setInterval(() => {
+      const now = Date.now();
+      document.querySelectorAll('[data-expire]').forEach(el => {
+        const exp = parseInt(el.dataset.expire, 10);
+        el.textContent = '⏱ ' + formatCountdown(exp - now);
+      });
+    }, 1000);
+
+    // ==================== INIT ====================
+    window.addEventListener('DOMContentLoaded', () => {
+      selectJob(activeJobId);
+      updateBillAndRateDisplays();
+      lucide.createIcons();
+    });
+  </script>
+</body>
+</html>
