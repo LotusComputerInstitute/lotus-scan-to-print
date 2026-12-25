@@ -348,6 +348,12 @@
           <span id="cust-center-code-display" class="font-mono font-extrabold text-[10px] px-2 py-0.5 rounded-full bg-royal-700 text-white shrink-0">VLE-LOTUS01</span>
         </div>
 
+        <!-- Customer Name (Optional) -->
+        <div>
+          <label for="cust-name" class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-1.5">तुमचे नाव (पर्यायी)</label>
+          <input id="cust-name" type="text" placeholder="उदा. राहुल पाटील" class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-300 bg-white text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-royal-500" />
+        </div>
+
         <!-- 6 Category Cards -->
         <div>
           <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2">फाइल प्रकार निवडा</label>
@@ -1440,9 +1446,10 @@
         return;
       }
       const nextId = jobs.length ? Math.max(...jobs.map(j => j.id)) + 1 : 101;
+      const custNameEl = document.getElementById('cust-name');
       const newJob = {
         id: nextId,
-        customer: document.getElementById('cust-name').value.trim() || 'ग्राहक',
+        customer: (custNameEl && custNameEl.value.trim()) ? custNameEl.value.trim() : 'ग्राहक',
         type: customerCategory,
         printMode: customerPrintMode,
         pagesPerSheet: custPagesPerSheet,
