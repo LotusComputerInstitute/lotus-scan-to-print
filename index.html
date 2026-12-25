@@ -702,6 +702,58 @@
     let custPagesPerSheet = 1;
     let isCustomerStandalone = false;
 
+    function playChime() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, ctx.currentTime);
+        gain.gain.setValueAtTime(0.08, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.35);
+      } catch (e) {}
+    }
+
+    function formatCountdown(ms) {
+      const totalSec = Math.max(0, Math.floor((ms || 0) / 1000));
+      const min = Math.floor(totalSec / 60);
+      const sec = totalSec % 60;
+      return `${min}:${String(sec).padStart(2, '0')}`;
+    }
+
+    function renderCustomerPreview() {
+      const box = document.getElementById('cust-preview-box');
+      const grid = document.getElementById('cust-preview-grid');
+      const count = document.getElementById('cust-preview-count');
+      if (!box || !grid || !count) return;
+      if (!stagedFiles.length) {
+        box.classList.add('hidden');
+        grid.innerHTML = '';
+        count.textContent = '0 file(s)';
+        return;
+      }
+      box.classList.remove('hidden');
+      count.textContent = `${stagedFiles.length} file(s)`;
+      grid.innerHTML = stagedFiles.map(f => {
+        const isImg = /\.(jpg|jpeg|png|webp|gif)$/i.test(f.name || '') || (f.type || '').startsWith('image/');
+        return `
+          <div class="p-2 rounded-xl bg-white border border-slate-200 flex flex-col items-center gap-1.5 text-center">
+            ${isImg
+              ? `<img src="${f.url}" class="w-full h-24 object-contain rounded-lg bg-slate-50" />`
+              : `<div class="w-full h-24 rounded-lg bg-royal-50 text-royal-700 flex items-center justify-center text-xs font-extrabold">FILE</div>`
+            }
+            <span class="text-[10px] font-bold text-slate-700 truncate w-full">${f.name}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
     async function saveVleSettingsToCloud() {
       try {
         const appId = window.__fbAppId || 'lotus-scan-to-print';
