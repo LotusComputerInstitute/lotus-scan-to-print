@@ -361,16 +361,16 @@
           <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2">फाइल प्रकार निवडा</label>
           <div class="grid grid-cols-2 gap-2.5">
             <button type="button" onclick="setCustomerCategory('image')" id="cat-image" class="cust-cat-btn p-3 rounded-2xl border-2 border-royal-600 bg-royal-50 text-royal-900 text-xs font-extrabold flex items-center gap-2 transition">
-              <i data-lucide="image" class="w-4 h-4 text-royal-600"></i> Image / Photo
-            </button>
-            <button type="button" onclick="setCustomerCategory('id')" id="cat-id" class="cust-cat-btn p-3 rounded-2xl border-2 border-slate-200 bg-white text-slate-600 text-xs font-extrabold flex items-center gap-2 transition">
-              <i data-lucide="credit-card" class="w-4 h-4 text-amber-600"></i> ID Card (F+B)
+              <i data-lucide="image" class="w-4 h-4 text-royal-600"></i> 1. Photo
             </button>
             <button type="button" onclick="setCustomerCategory('pdf')" id="cat-pdf" class="cust-cat-btn p-3 rounded-2xl border-2 border-slate-200 bg-white text-slate-600 text-xs font-extrabold flex items-center gap-2 transition">
-              <i data-lucide="file-text" class="w-4 h-4 text-rose-600"></i> Multi-PDF
+              <i data-lucide="file-text" class="w-4 h-4 text-rose-600"></i> 2. PDF
+            </button>
+            <button type="button" onclick="setCustomerCategory('id')" id="cat-id" class="cust-cat-btn p-3 rounded-2xl border-2 border-slate-200 bg-white text-slate-600 text-xs font-extrabold flex items-center gap-2 transition">
+              <i data-lucide="credit-card" class="w-4 h-4 text-amber-600"></i> 3. ID Card (F+B)
             </button>
             <button type="button" onclick="setCustomerCategory('word')" id="cat-word" class="cust-cat-btn p-3 rounded-2xl border-2 border-slate-200 bg-white text-slate-600 text-xs font-extrabold flex items-center gap-2 transition">
-              <i data-lucide="file-type" class="w-4 h-4 text-blue-600"></i> Word (.docx)
+              <i data-lucide="file-type" class="w-4 h-4 text-blue-600"></i> 4. Doc (.docx)
             </button>
           </div>
         </div>
@@ -406,6 +406,19 @@
           </div>
           <p class="text-[10px] font-medium text-rose-700">ज्या पानावर क्लिक कराल ते पान प्रिंटमधून निघून जाईल / परत जोडता येईल.</p>
         </div>
+
+        <!-- Customer Live Print Preview Box -->
+        <div id="cust-preview-box" class="hidden p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold text-slate-800 flex items-center gap-1.5">
+              <i data-lucide="eye" class="w-4 h-4 text-royal-600"></i>
+              प्रिंट प्रिव्ह्यू (Print Preview)
+            </span>
+            <span id="cust-preview-count" class="text-[10px] font-extrabold text-royal-700 bg-royal-100 px-2 py-0.5 rounded-full">0 files</span>
+          </div>
+          <div id="cust-preview-grid" class="grid grid-cols-2 gap-2.5 max-h-64 overflow-y-auto">
+            <!-- Populated by JS -->
+          </div>
         </div>
 
         <!-- Quick Demo Add Buttons -->
@@ -914,6 +927,173 @@
       updateBillAndRateDisplays();
     }
 
+    function getFilterClass() {
+      const map = {
+        original: 'filter-original',
+        bw: 'filter-bw',
+        color: 'filter-color',
+        crisp: 'filter-crisp'
+      };
+      return map[activeFilter] || 'filter-original';
+    }
+
+    async function renderPdfToCanvas(url, canvasEl) {
+      if (!url || !canvasEl || !window.pdfjsLib) return;
+      try {
+        const pdf = await pdfjsLib.getDocument(url).promise;
+        const page = await pdf.getPage(1);
+        const viewport = page.getViewport({ scale: 1.4 });
+        const ctx = canvasEl.getContext('2d');
+        canvasEl.width = viewport.width;
+        canvasEl.height = viewport.height;
+        await page.render({ canvasContext: ctx, viewport }).promise;
+      } catch (e) {
+        console.warn('PDF render error:', e);
+      }
+    }
+
+    function selectPdfPreview(index) {
+      activePdfIndex = index;
+      renderA4Canvas();
+    }
+
+    function renderA4Canvas() {
+      const canvas = document.getElementById('a4-canvas');
+      const label = document.getElementById('active-job-label');
+      const pdfToolbar = document.getElementById('pdf-batch-toolbar');
+      const pdfTitle = document.getElementById('pdf-batch-title');
+      const pdfPills = document.getElementById('pdf-batch-pills');
+      if (!canvas) return;
+
+      const job = jobs.find(j => j.id === activeJobId);
+      if (!job) {
+        if (label) label.textContent = 'कोणताही जॉब निवडलेला नाही';
+        if (pdfToolbar) pdfToolbar.classList.add('hidden');
+        canvas.innerHTML = `<div class="text-center text-slate-400 text-sm font-bold">इनबॉक्समधून प्रिंट जॉब निवडा</div>`;
+        return;
+      }
+
+      if (label) label.textContent = `#${job.id} • ${job.customer} (${job.printMode === 'color' ? 'Color' : 'B&W'})`;
+      const filterClass = getFilterClass();
+      const rotStyle = `transform: rotate(${imageRotation}deg); transition: transform 0.2s ease;`;
+
+      // Show PDF batch toolbar only for PDF jobs
+      if (job.type === 'pdf') {
+        if (pdfToolbar) pdfToolbar.classList.remove('hidden');
+        if (pdfTitle) pdfTitle.textContent = `Batch PDF Print Job (${job.files.length} files)`;
+        if (pdfPills) {
+          pdfPills.innerHTML = job.files.map((f, idx) => `
+            <button type="button" onclick="selectPdfPreview(${idx})" class="px-3 py-1.5 rounded-xl border text-[11px] font-bold whitespace-nowrap transition ${idx === activePdfIndex ? 'border-rose-600 bg-rose-600 text-white' : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-rose-300'}">
+              ${f.name}
+            </button>
+          `).join('');
+        }
+        const activeFile = job.files[activePdfIndex] || job.files[0];
+        if (activeFile && activeFile.url) {
+          canvas.innerHTML = `<canvas id="a4-pdf-canvas" class="max-w-full max-h-full object-contain ${filterClass}" style="${rotStyle}"></canvas>`;
+          renderPdfToCanvas(activeFile.url, document.getElementById('a4-pdf-canvas'));
+        } else {
+          canvas.innerHTML = `
+            <div class="text-center p-8 space-y-2">
+              <div class="w-16 h-16 mx-auto rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center">
+                <i data-lucide="file-text" class="w-8 h-8"></i>
+              </div>
+              <p class="text-sm font-extrabold text-slate-800">${activeFile ? activeFile.name : 'PDF Document'}</p>
+              <p class="text-xs text-slate-500">डेमो PDF — खरी PDF अपलोड केल्यावर इथे लाइव्ह प्रिव्ह्यू दिसेल.</p>
+            </div>
+          `;
+          lucide.createIcons();
+        }
+        return;
+      }
+
+      if (pdfToolbar) pdfToolbar.classList.add('hidden');
+
+      if (job.type === 'word') {
+        const wFile = job.files[0];
+        canvas.innerHTML = `
+          <div class="text-center p-8 space-y-3 max-w-sm">
+            <div class="w-16 h-16 mx-auto rounded-2xl bg-blue-100 text-blue-600 flex items-center justify-center">
+              <i data-lucide="file-type" class="w-8 h-8"></i>
+            </div>
+            <p class="text-base font-extrabold text-slate-800">${wFile ? wFile.name : 'Word Document'}</p>
+            <p class="text-xs text-slate-500">${wFile ? formatBytes(wFile.size) : ''} • Word File Ready to Print</p>
+          </div>
+        `;
+        lucide.createIcons();
+        return;
+      }
+
+      const frontSrc = job.files[0]?.url || SAMPLE_ID_FRONT;
+      const backSrc = job.files[1]?.url || SAMPLE_ID_BACK;
+
+      if (activeLayout === 'front-back') {
+        canvas.innerHTML = `
+          <div class="w-full h-full flex flex-col items-center justify-center gap-6 p-4">
+            <div class="id-card-box w-[72%] p-1.5 shadow-sm"><img src="${frontSrc}" class="w-full h-full object-contain ${filterClass}" style="${rotStyle}" /></div>
+            <div class="id-card-box w-[72%] p-1.5 shadow-sm"><img src="${backSrc}" class="w-full h-full object-contain ${filterClass}" style="${rotStyle}" /></div>
+          </div>
+        `;
+      } else if (activeLayout === '2-side') {
+        canvas.innerHTML = `
+          <div class="w-full h-full flex items-center justify-center gap-3 p-4">
+            <div class="id-card-box w-1/2 p-1 shadow-sm"><img src="${frontSrc}" class="w-full h-full object-contain ${filterClass}" style="${rotStyle}" /></div>
+            <div class="id-card-box w-1/2 p-1 shadow-sm"><img src="${backSrc}" class="w-full h-full object-contain ${filterClass}" style="${rotStyle}" /></div>
+          </div>
+        `;
+      } else if (activeLayout === '4-id' || activeLayout === '8-id') {
+        const count = activeLayout === '4-id' ? 4 : 8;
+        const cells = Array.from({ length: count }, (_, i) => `
+          <div class="id-card-box p-1"><img src="${i % 2 === 0 ? frontSrc : backSrc}" class="w-full h-full object-contain ${filterClass}" style="${rotStyle}" /></div>
+        `).join('');
+        canvas.innerHTML = `<div class="w-full h-full grid grid-cols-2 gap-3 p-4 place-content-center">${cells}</div>`;
+      } else if (activeLayout === '1-id') {
+        canvas.innerHTML = `<div class="id-card-box w-[75%] p-2 shadow-sm"><img src="${frontSrc}" class="w-full h-full object-contain ${filterClass}" style="${rotStyle}" /></div>`;
+      } else if (activeLayout === '2-per-page') {
+        canvas.innerHTML = `
+          <div class="w-full h-full flex flex-col gap-4 p-4">
+            <div class="flex-1 border border-dashed border-slate-200 rounded-lg p-2 flex items-center justify-center overflow-hidden">
+              <img src="${frontSrc}" class="max-w-full max-h-full object-contain ${filterClass}" style="${rotStyle}" />
+            </div>
+            <div class="flex-1 border border-dashed border-slate-200 rounded-lg p-2 flex items-center justify-center overflow-hidden">
+              <img src="${backSrc || frontSrc}" class="max-w-full max-h-full object-contain ${filterClass}" style="${rotStyle}" />
+            </div>
+          </div>
+        `;
+      } else {
+        canvas.innerHTML = `<img src="${frontSrc}" class="max-w-full max-h-full object-contain ${filterClass}" style="${rotStyle}" />`;
+      }
+    }
+
+    function printA4Now() {
+      const srcCanvas = document.getElementById('a4-canvas');
+      const printArea = document.getElementById('print-only-area');
+      if (!srcCanvas || !printArea) {
+        window.print();
+        return;
+      }
+      printArea.innerHTML = srcCanvas.innerHTML;
+      if (adminPrintMode === 'bw') {
+        printArea.classList.add('print-bw');
+      } else {
+        printArea.classList.remove('print-bw');
+      }
+      window.print();
+    }
+
+    function setCustomerCategory(cat) {
+      customerCategory = cat;
+      ['image', 'pdf', 'id', 'word'].forEach(c => {
+        const btn = document.getElementById(`cat-${c}`);
+        if (!btn) return;
+        if (c === cat) {
+          btn.className = 'cust-cat-btn p-3 rounded-2xl border-2 border-royal-600 bg-royal-50 text-royal-900 text-xs font-extrabold flex items-center gap-2 transition';
+        } else {
+          btn.className = 'cust-cat-btn p-3 rounded-2xl border-2 border-slate-200 bg-white text-slate-600 text-xs font-extrabold flex items-center gap-2 transition';
+        }
+      });
+    }
+
     function renderControlStates() {
       document.querySelectorAll('.layout-btn').forEach(btn => {
         if (btn.dataset.layout === activeLayout) {
@@ -1084,271 +1264,86 @@
       }));
       document.getElementById('selected-files-label').textContent = `${files.length} फाइल निवडल्या: ${files.map(f => f.name).join(', ')}`;
 
-      const first = files[0].name.toLowerCase();
+      const pdfFiles = stagedFiles.filter(f => f.name.toLowerCase().endsWith('.pdf'));
+      const nonPdfCount = stagedFiles.length - pdfFiles.length;
       const pdfBox = document.getElementById('cust-pdf-pages-box');
-      if (first.endsWith('.pdf')) {
+
+      if (pdfFiles.length > 0) {
         setCustomerCategory('pdf');
-        let total = 0;
-        for (const f of stagedFiles) {
+        let totalPdfPages = 0;
+        for (const f of pdfFiles) {
           try {
             if (window.pdfjsLib) {
               const doc = await pdfjsLib.getDocument(f.url).promise;
-              total += doc.numPages || 1;
+              totalPdfPages += doc.numPages || 1;
             } else {
-              total += 1;
+              totalPdfPages += 1;
             }
           } catch (e) {
-            total += 1;
+            totalPdfPages += 1;
           }
         }
-        custTotalPdfPages = total;
-        custSelectedPages = Array.from({ length: total }, (_, i) => i + 1);
-        document.getElementById('cust-page-range').value = '';
+        custTotalPdfPages = totalPdfPages + nonPdfCount;
+        custSelectedPages = Array.from({ length: custTotalPdfPages }, (_, i) => i + 1);
+        const rangeEl = document.getElementById('cust-page-range');
+        if (rangeEl) rangeEl.value = '';
         if (pdfBox) pdfBox.classList.remove('hidden');
         renderCustomerPageChips();
       } else {
         custTotalPdfPages = 0;
         custSelectedPages = [];
         if (pdfBox) pdfBox.classList.add('hidden');
+        const first = files[0].name.toLowerCase();
         if (first.endsWith('.doc') || first.endsWith('.docx')) setCustomerCategory('word');
+        else setCustomerCategory('image');
       }
+      renderCustomerPreview();
       updateBillAndRateDisplays();
     }
 
-    function renderCustomerPageChips() {
-      const chipsEl = document.getElementById('cust-page-chips');
-      const totalLbl = document.getElementById('cust-pdf-total-label');
-      if (!chipsEl || !totalLbl) return;
-      totalLbl.textContent = `${custSelectedPages.length} / ${custTotalPdfPages} पाने निवडली`;
-      chipsEl.innerHTML = Array.from({ length: custTotalPdfPages }, (_, i) => {
-        const p = i + 1;
-        const active = custSelectedPages.includes(p);
-        return `<button type="button" onclick="toggleCustomerPage(${p})" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold border transition ${active ? 'bg-rose-600 text-white border-rose-600 shadow-sm' : 'bg-white text-slate-400 border-slate-200 line-through'}">P${p}</button>`;
+    function renderCustomerPreview() {
+      const box = document.getElementById('cust-preview-box');
+      const grid = document.getElementById('cust-preview-grid');
+      const countEl = document.getElementById('cust-preview-count');
+      if (!box || !grid || !countEl) return;
+
+      if (!stagedFiles.length) {
+        box.classList.add('hidden');
+        grid.innerHTML = '';
+        return;
+      }
+
+      box.classList.remove('hidden');
+      countEl.textContent = `${stagedFiles.length} file(s)`;
+      const filterClass = customerPrintMode === 'bw' ? 'filter-bw' : 'filter-original';
+
+      grid.innerHTML = stagedFiles.map((f, idx) => {
+        const lower = f.name.toLowerCase();
+        const isPdf = lower.endsWith('.pdf');
+        const isWord = lower.endsWith('.doc') || lower.endsWith('.docx');
+        let thumbHtml = '';
+        if (isPdf) {
+          thumbHtml = `<canvas id="cust-pdf-thumb-${idx}" class="w-full h-28 object-contain bg-white rounded-lg border border-slate-200 ${filterClass}"></canvas>`;
+        } else if (isWord) {
+          thumbHtml = `<div class="w-full h-28 flex flex-col items-center justify-center bg-blue-50 text-blue-700 rounded-lg border border-blue-200"><i data-lucide="file-type" class="w-8 h-8"></i><span class="text-[10px] font-bold mt-1">DOC / DOCX</span></div>`;
+        } else {
+          thumbHtml = `<img src="${f.url}" alt="${f.name}" class="w-full h-28 object-contain bg-white rounded-lg border border-slate-200 ${filterClass}" />`;
+        }
+        return `
+          <div class="p-2 rounded-xl bg-white border border-slate-200 shadow-sm space-y-1.5">
+            ${thumbHtml}
+            <p class="text-[10px] font-bold text-slate-700 truncate">${f.name}</p>
+          </div>
+        `;
       }).join('');
-    }
 
-    function toggleCustomerPage(p) {
-      if (custSelectedPages.includes(p)) {
-        if (custSelectedPages.length === 1) {
-          showToast('किमान १ पान प्रिंटसाठी निवडलेले असणे आवश्यक आहे!', 'error');
-          return;
-        }
-        custSelectedPages = custSelectedPages.filter(x => x !== p);
-      } else {
-        custSelectedPages.push(p);
-        custSelectedPages.sort((a, b) => a - b);
-      }
-      renderCustomerPageChips();
-      updateBillAndRateDisplays();
-    }
+      lucide.createIcons();
 
-    function selectAllCustomerPages() {
-      custSelectedPages = Array.from({ length: custTotalPdfPages }, (_, i) => i + 1);
-      document.getElementById('cust-page-range').value = '';
-      renderCustomerPageChips();
-      updateBillAndRateDisplays();
-    }
-
-    function selectFirstCustomerPage() {
-      if (!custTotalPdfPages) return;
-      custSelectedPages = [1];
-      document.getElementById('cust-page-range').value = '1';
-      renderCustomerPageChips();
-      updateBillAndRateDisplays();
-    }
-
-    function applyCustomerPageRange() {
-      const raw = document.getElementById('cust-page-range').value.trim();
-      if (!raw) {
-        selectAllCustomerPages();
-        return;
-      }
-      const set = new Set();
-      raw.split(',').forEach(part => {
-        const clean = part.trim();
-        if (clean.includes('-')) {
-          const [a, b] = clean.split('-').map(n => parseInt(n.trim(), 10));
-          if (!isNaN(a) && !isNaN(b)) {
-            const start = Math.max(1, Math.min(a, b));
-            const end = Math.min(custTotalPdfPages, Math.max(a, b));
-            for (let i = start; i <= end; i++) set.add(i);
-          }
-        } else {
-          const n = parseInt(clean, 10);
-          if (!isNaN(n) && n >= 1 && n <= custTotalPdfPages) set.add(n);
-        }
-      });
-      if (set.size > 0) {
-        custSelectedPages = Array.from(set).sort((a, b) => a - b);
-        renderCustomerPageChips();
-        updateBillAndRateDisplays();
-      }
-    }
-
-    function getFilterClass() {
-      if (activeFilter === 'bw') return 'filter-bw';
-      if (activeFilter === 'color') return 'filter-color';
-      if (activeFilter === 'crisp') return 'filter-crisp';
-      return 'filter-original';
-    }
-
-    function selectPdfPreview(idx) {
-      activePdfIndex = idx;
-      renderA4Canvas();
-    }
-
-    async function renderPdfToCanvas(url, canvasEl) {
-      if (!window.pdfjsLib || !url || !canvasEl) return;
-      try {
-        const pdfDoc = await pdfjsLib.getDocument(url).promise;
-        const page = await pdfDoc.getPage(1);
-        const viewport = page.getViewport({ scale: 1.5 });
-        canvasEl.width = viewport.width;
-        canvasEl.height = viewport.height;
-        const ctx = canvasEl.getContext('2d');
-        await page.render({ canvasContext: ctx, viewport }).promise;
-      } catch (e) {
-        console.error('PDF render error:', e);
-      }
-    }
-
-    function renderA4Canvas() {
-      const canvas = document.getElementById('a4-canvas');
-      const label = document.getElementById('active-job-label');
-      const pdfBar = document.getElementById('pdf-batch-toolbar');
-      const pdfPills = document.getElementById('pdf-batch-pills');
-      const job = jobs.find(j => j.id === activeJobId);
-
-      if (!job) {
-        label.textContent = 'कोणताही जॉब निवडलेला नाही';
-        pdfBar.classList.add('hidden');
-        canvas.innerHTML = `<div class="text-center text-slate-400 text-sm font-bold">इनबॉक्समधून जॉब निवडा किंवा नवीन अपलोड करा</div>`;
-        return;
-      }
-
-      label.textContent = `#${job.id} • ${job.customer} (${job.type.toUpperCase()})`;
-      const filterClass = getFilterClass();
-      const rotStyle = `transform: rotate(${imageRotation}deg); transition: transform 0.2s ease;`;
-
-      // PDF Job
-      if (job.type === 'pdf') {
-        pdfBar.classList.remove('hidden');
-        document.getElementById('pdf-batch-title').textContent = `Batch PDF Print Job (${job.files.length} files)`;
-        pdfPills.innerHTML = job.files.map((f, idx) => `
-          <button onclick="selectPdfPreview(${idx})" class="px-3 py-1.5 rounded-xl border text-[11px] font-bold whitespace-nowrap transition flex items-center gap-1.5 ${idx === activePdfIndex ? 'border-rose-500 bg-rose-50 text-rose-800 shadow-sm' : 'border-slate-200 bg-white text-slate-600 hover:border-rose-300'}">
-            <span class="px-1.5 py-0.5 rounded bg-rose-600 text-white text-[9px] font-extrabold">PDF</span>
-            <span>${f.name}</span>
-            <span class="text-[10px] text-slate-400">${formatBytes(f.size)}</span>
-          </button>
-        `).join('');
-
-        const activeFile = job.files[activePdfIndex] || job.files[0];
-        if (activeFile && activeFile.url) {
-          canvas.innerHTML = `<canvas id="pdf-render-canvas" class="max-w-full max-h-full object-contain ${filterClass}" style="${rotStyle}"></canvas>`;
-          renderPdfToCanvas(activeFile.url, document.getElementById('pdf-render-canvas'));
-        } else {
-          canvas.innerHTML = `
-            <div class="text-center p-8 space-y-3 ${filterClass}">
-              <div class="w-16 h-16 mx-auto rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center">
-                <i data-lucide="file-text" class="w-9 h-9"></i>
-              </div>
-              <p class="text-base font-extrabold text-slate-800">${activeFile ? activeFile.name : 'PDF Document'}</p>
-              <p class="text-xs text-slate-500">Demo PDF job ready for batch printing • ${formatBytes(activeFile?.size || 148000)}</p>
-            </div>`;
-          lucide.createIcons();
-        }
-        return;
-      }
-
-      pdfBar.classList.add('hidden');
-
-      // Word Job
-      if (job.type === 'word') {
-        const activeFile = job.files[0];
-        canvas.innerHTML = `
-          <div class="w-full h-full flex flex-col items-center justify-center p-8 text-center space-y-4 ${filterClass}">
-            <div class="w-20 h-20 rounded-3xl bg-blue-100 text-blue-700 flex items-center justify-center shadow-inner">
-              <i data-lucide="file-type" class="w-10 h-10"></i>
-            </div>
-            <div>
-              <p class="text-lg font-extrabold text-slate-900">${activeFile ? activeFile.name : 'Document.docx'}</p>
-              <p class="text-xs font-bold text-slate-500 mt-1">Microsoft Word File • ${formatBytes(activeFile?.size || 84000)}</p>
-            </div>
-            <div class="w-full max-w-sm border-t border-slate-200 pt-4 text-[11px] text-slate-500">
-              Word फाइल थेट प्रिंट करण्यासाठी <strong>Print A4 Now</strong> क्लिक करा किंवा डाउनलोड करून उघडा.
-            </div>
-          </div>`;
-        lucide.createIcons();
-        return;
-      }
-
-      // Image & ID Card Layouts
-      const frontSrc = job.files[0]?.url || SAMPLE_ID_FRONT;
-      const backSrc = job.files[1]?.url || SAMPLE_ID_BACK;
-
-      if (activeLayout === 'front-back') {
-        canvas.innerHTML = `
-          <div class="w-full h-full flex flex-col items-center justify-center gap-6 p-6">
-            <div class="w-3/4 id-card-box shadow-sm"><img src="${frontSrc}" class="w-full h-full object-contain ${filterClass}" style="${rotStyle}" /></div>
-            <div class="w-3/4 id-card-box shadow-sm"><img src="${backSrc}" class="w-full h-full object-contain ${filterClass}" style="${rotStyle}" /></div>
-          </div>`;
-      } else if (activeLayout === '2-side') {
-        canvas.innerHTML = `
-          <div class="w-full h-full grid grid-cols-2 gap-4 items-center p-4">
-            <div class="id-card-box shadow-sm"><img src="${frontSrc}" class="w-full h-full object-contain ${filterClass}" style="${rotStyle}" /></div>
-            <div class="id-card-box shadow-sm"><img src="${backSrc}" class="w-full h-full object-contain ${filterClass}" style="${rotStyle}" /></div>
-          </div>`;
-      } else if (activeLayout === '4-id') {
-        canvas.innerHTML = `
-          <div class="w-full h-full grid grid-cols-2 gap-3 content-center p-4">
-            ${Array(4).fill(0).map((_, i) => `<div class="id-card-box"><img src="${i % 2 === 0 ? frontSrc : backSrc}" class="w-full h-full object-contain ${filterClass}" style="${rotStyle}" /></div>`).join('')}
-          </div>`;
-      } else if (activeLayout === '8-id') {
-        canvas.innerHTML = `
-          <div class="w-full h-full grid grid-cols-2 gap-2 content-center p-3">
-            ${Array(8).fill(0).map((_, i) => `<div class="id-card-box"><img src="${i % 2 === 0 ? frontSrc : backSrc}" class="w-full h-full object-contain ${filterClass}" style="${rotStyle}" /></div>`).join('')}
-          </div>`;
-      } else if (activeLayout === '1-id') {
-        canvas.innerHTML = `
-          <div class="w-3/4 id-card-box shadow-md">
-            <img src="${frontSrc}" class="w-full h-full object-contain ${filterClass}" style="${rotStyle}" />
-          </div>`;
-      } else if (activeLayout === '2-per-page') {
-        canvas.innerHTML = `
-          <div class="w-full h-full flex flex-col items-center justify-around p-4 gap-3">
-            <img src="${frontSrc}" class="max-h-[46%] object-contain border border-dashed border-slate-200 rounded-lg ${filterClass}" style="${rotStyle}" />
-            <img src="${frontSrc}" class="max-h-[46%] object-contain border border-dashed border-slate-200 rounded-lg ${filterClass}" style="${rotStyle}" />
-          </div>`;
-      } else {
-        canvas.innerHTML = `<img src="${frontSrc}" class="max-w-full max-h-full object-contain ${filterClass}" style="${rotStyle}" />`;
-      }
-    }
-
-    function printA4Now() {
-      const printArea = document.getElementById('print-only-area');
-      const sourceCanvas = document.getElementById('a4-canvas');
-      if (!sourceCanvas) return;
-      printArea.innerHTML = sourceCanvas.innerHTML;
-      printArea.className = adminPrintMode === 'bw' ? 'print-bw' : '';
-      const origPdfCanvas = document.getElementById('pdf-render-canvas');
-      const printPdfCanvas = printArea.querySelector('canvas');
-      if (origPdfCanvas && printPdfCanvas) {
-        printPdfCanvas.width = origPdfCanvas.width;
-        printPdfCanvas.height = origPdfCanvas.height;
-        printPdfCanvas.getContext('2d').drawImage(origPdfCanvas, 0, 0);
-      }
-      window.print();
-    }
-
-    // ==================== CUSTOMER UPLOAD ====================
-    function setCustomerCategory(cat) {
-      customerCategory = cat;
-      ['image', 'id', 'pdf', 'word'].forEach(c => {
-        const btn = document.getElementById(`cat-${c}`);
-        if (c === cat) {
-          btn.className = 'cust-cat-btn p-3 rounded-2xl border-2 border-royal-600 bg-royal-50 text-royal-900 text-xs font-extrabold flex items-center gap-2 transition';
-        } else {
-          btn.className = 'cust-cat-btn p-3 rounded-2xl border-2 border-slate-200 bg-white text-slate-600 text-xs font-extrabold flex items-center gap-2 transition';
+      // Render PDF thumbnails into canvases
+      stagedFiles.forEach((f, idx) => {
+        if (f.name.toLowerCase().endsWith('.pdf')) {
+          const canvasEl = document.getElementById(`cust-pdf-thumb-${idx}`);
+          if (canvasEl) renderPdfToCanvas(f.url, canvasEl);
         }
       });
     }
@@ -1357,28 +1352,16 @@
       customerPrintMode = mode;
       const bwBtn = document.getElementById('cust-mode-bw');
       const colorBtn = document.getElementById('cust-mode-color');
-      if (mode === 'bw') {
-        bwBtn.className = 'p-3.5 rounded-2xl border-2 border-slate-800 bg-slate-800 text-white font-extrabold text-xs sm:text-sm flex flex-col items-center gap-1 transition shadow-md';
-        colorBtn.className = 'p-3.5 rounded-2xl border-2 border-slate-200 bg-white text-slate-700 font-extrabold text-xs sm:text-sm flex flex-col items-center gap-1 transition hover:border-royal-300';
-      } else {
-        colorBtn.className = 'p-3.5 rounded-2xl border-2 border-transparent bg-gradient-to-r from-pink-500 via-royal-600 to-indigo-500 text-white font-extrabold text-xs sm:text-sm flex flex-col items-center gap-1 transition shadow-md';
-        bwBtn.className = 'p-3.5 rounded-2xl border-2 border-slate-200 bg-white text-slate-700 font-extrabold text-xs sm:text-sm flex flex-col items-center gap-1 transition hover:border-slate-400';
+      if (bwBtn && colorBtn) {
+        if (mode === 'bw') {
+          bwBtn.className = 'p-3.5 rounded-2xl border-2 border-slate-800 bg-slate-800 text-white font-extrabold text-xs sm:text-sm flex flex-col items-center gap-1 transition shadow-md';
+          colorBtn.className = 'p-3.5 rounded-2xl border-2 border-slate-200 bg-white text-slate-700 font-extrabold text-xs sm:text-sm flex flex-col items-center gap-1 transition hover:border-royal-300';
+        } else {
+          colorBtn.className = 'p-3.5 rounded-2xl border-2 border-transparent bg-gradient-to-r from-pink-500 via-royal-600 to-indigo-500 text-white font-extrabold text-xs sm:text-sm flex flex-col items-center gap-1 transition shadow-md';
+          bwBtn.className = 'p-3.5 rounded-2xl border-2 border-slate-200 bg-white text-slate-700 font-extrabold text-xs sm:text-sm flex flex-col items-center gap-1 transition hover:border-slate-400';
+        }
       }
-    }
-
-    function handleMultiFileSelect(event) {
-      const files = Array.from(event.target.files || []);
-      if (!files.length) return;
-      stagedFiles = files.map(file => ({
-        name: file.name,
-        size: file.size,
-        url: URL.createObjectURL(file)
-      }));
-      document.getElementById('selected-files-label').textContent = `${files.length} फाइल निवडल्या: ${files.map(f => f.name).join(', ')}`;
-
-      const first = files[0].name.toLowerCase();
-      if (first.endsWith('.pdf')) setCustomerCategory('pdf');
-      else if (first.endsWith('.doc') || first.endsWith('.docx')) setCustomerCategory('word');
+      updateBillAndRateDisplays();
     }
 
     function addDemoJob(type) {
