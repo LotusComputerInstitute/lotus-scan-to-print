@@ -401,6 +401,9 @@
           </div>
           <div id="cust-page-chips" class="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto pt-0.5">
             <!-- Populated by JS -->
+          </div>
+        </div>
+
         <!-- Pages Per Sheet Dropdown (For PDF / Multi-page saving) -->
         <div id="cust-pages-per-sheet-box" class="p-3 rounded-2xl bg-indigo-50 border border-indigo-200 flex items-center justify-between gap-3">
           <div>
@@ -432,6 +435,20 @@
               <span class="flex items-center gap-1.5"><i data-lucide="sparkles" class="w-4 h-4"></i> Color Print</span>
               <span id="cust-color-rate-label" class="text-[10px] font-bold opacity-85">₹10 / पेज</span>
             </button>
+          </div>
+        </div>
+
+        <!-- Customer Live Print Preview -->
+        <div id="cust-preview-box" class="hidden p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold text-slate-700 flex items-center gap-1.5">
+              <i data-lucide="eye" class="w-3.5 h-3.5 text-royal-600"></i>
+              प्रिंट प्रिव्ह्यू (तुमची फाइल तपासा)
+            </span>
+            <span id="cust-preview-count" class="text-[10px] font-extrabold text-royal-700 bg-royal-100 px-2 py-0.5 rounded-full">0 file(s)</span>
+          </div>
+          <div id="cust-preview-grid" class="grid grid-cols-2 gap-2 max-h-56 overflow-y-auto">
+            <!-- Populated by JS -->
           </div>
         </div>
 
