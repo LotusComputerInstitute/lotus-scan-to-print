@@ -59,39 +59,32 @@
       authDomain: "lotus-scan-to-print.firebaseapp.com",
       projectId: "lotus-scan-to-print",
       storageBucket: "lotus-scan-to-print.firebasestorage.app",
-      messagingSenderId: "1004130986981",
-      appId: "1:1004130986981:web:6468d6bf03283f17d49d0c"
+      messagingSenderId: "123456789012",
+      appId: "1:123456789012:web:abcdef1234567890"
     };
-    const rawConfig = typeof __firebase_config !== 'undefined' ? __firebase_config : null;
-    window.__fbReady = false;
-    window.__fbDb = null;
-    window.__fbAuth = null;
-    window.__fbUser = null;
+
+    const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : defaultFirebaseConfig;
     window.__fbAppId = appId;
     window.__fbFns = { collection, addDoc, deleteDoc, doc, onSnapshot };
 
     async function initCloudSync() {
       try {
-        const firebaseConfig = rawConfig ? JSON.parse(rawConfig) : defaultFirebaseConfig;
         const app = initializeApp(firebaseConfig);
         const auth = getAuth(app);
         const db = getFirestore(app);
         window.__fbDb = db;
-        window.__fbAuth = auth;
-
         if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-          const cred = await signInWithCustomToken(auth, __initial_auth_token);
-          window.__fbUser = cred.user;
+          await signInWithCustomToken(auth, __initial_auth_token);
         } else {
-          const cred = await signInAnonymously(auth);
-          window.__fbUser = cred.user;
+          await signInAnonymously(auth);
         }
+        window.__fbUser = auth.currentUser;
         window.__fbReady = true;
         if (typeof window.startRealtimeInboxListener === 'function') {
           window.startRealtimeInboxListener();
         }
-      } catch (err) {
-        console.error('Cloud sync init error:', err);
+      } catch (e) {
+        console.warn('Cloud SDK init skipped (using REST fallback):', e);
       }
     }
 
@@ -236,6 +229,10 @@
             <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> 60m Auto-Delete
           </span>
         </div>
+        <button id="notif-enable-btn" type="button" onclick="enableDesktopNotifications()" class="w-full mb-2.5 py-1.5 px-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 text-[11px] font-extrabold flex items-center justify-center gap-1.5 transition">
+          <i data-lucide="bell-ring" class="w-3.5 h-3.5 text-amber-600"></i>
+          <span id="notif-btn-text">PC नोटिफिकेशन चालू करा</span>
+        </button>
         <!-- Filter Pills -->
         <div class="flex items-center gap-1 flex-wrap">
           <button onclick="setInboxFilter('all')" data-filter="all" class="inbox-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-royal-600 text-white">All</button>
@@ -752,45 +749,52 @@
       } catch (e) {}
     }
 
-    async function saveVleSettings() {
-      const nameVal = document.getElementById('center-name-input')?.value.trim();
-      const bwVal = parseFloat(document.getElementById('rate-bw-input')?.value);
-      const colorVal = parseFloat(document.getElementById('rate-color-input')?.value);
-      const upiVal = document.getElementById('vle-upi-input')?.value.trim();
-      const payeeVal = document.getElementById('vle-payee-input')?.value.trim();
-      if (nameVal) { centerName = nameVal; localStorage.setItem('lotus_center_name', centerName); }
-      if (!isNaN(bwVal) && bwVal > 0) { bwRate = bwVal; localStorage.setItem('lotus_bw_rate', String(bwRate)); }
-      if (!isNaN(colorVal) && colorVal > 0) { colorRate = colorVal; localStorage.setItem('lotus_color_rate', String(colorRate)); }
-      if (upiVal) { vleUpiId = upiVal; localStorage.setItem('lotus_upi_id', vleUpiId); }
-      if (payeeVal) { vlePayeeName = payeeVal; localStorage.setItem('lotus_payee_name', vlePayeeName); }
-      updateBillAndRateDisplays();
-      if (currentTab === 'qr') renderQrCode();
-      const ok = await saveVleSettingsToCloud();
-      showToast(ok ? 'सेटिंग्ज व PhonePe/UPI क्लाउडवर सेव्ह झाले! कस्टमरला लगेच दिसेल.' : 'लोकल सेव्ह झाले (क्लाउड अपडेटसाठी इंटरनेट तपासा).', ok ? 'success' : 'error');
+    function updateNotificationBtnUI() {
+      const btn = document.getElementById('notif-enable-btn');
+      const txt = document.getElementById('notif-btn-text');
+      if (!btn || !txt || !('Notification' in window)) return;
+      if (Notification.permission === 'granted') {
+        btn.className = 'w-full mb-2.5 py-1.5 px-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-extrabold flex items-center justify-center gap-1.5 transition';
+        txt.textContent = 'PC नोटिफिकेशन चालू आहे';
+      } else if (Notification.permission === 'denied') {
+        btn.className = 'w-full mb-2.5 py-1.5 px-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-[11px] font-extrabold flex items-center justify-center gap-1.5 transition';
+        txt.textContent = 'Browser मध्ये Alerts Blocked आहेत';
+      }
     }
 
-    function formatCountdown(ms) {
-      if (ms <= 0) return 'Expired';
-      const totalSec = Math.floor(ms / 1000);
-      const mins = Math.floor(totalSec / 60);
-      const secs = totalSec % 60;
-      return `${mins}:${secs.toString().padStart(2, '0')}`;
-    }
-
-    function playChime() {
+    async function enableDesktopNotifications() {
+      if (!('Notification' in window)) {
+        showToast('तुमचा ब्राउझर डेस्कटॉप नोटिफिकेशन सपोर्ट करत नाही.', 'error');
+        return;
+      }
       try {
-        const ctx = new (window.AudioContext || window.webkitAudioContext)();
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(660, ctx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.12);
-        gain.gain.setValueAtTime(0.08, ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start();
-        osc.stop(ctx.currentTime + 0.26);
+        const perm = await Notification.requestPermission();
+        updateNotificationBtnUI();
+        if (perm === 'granted') {
+          new Notification('Lotus Scan to Print', {
+            body: 'आता नवीन प्रिंट जॉब आल्यावर इथे नोटिफिकेशन येईल!'
+          });
+          showToast('PC नोटिफिकेशन यशस्वीरित्या चालू झाले!', 'success');
+        } else {
+          showToast('कृपया ब्राउझरमध्ये Notification "Allow" करा.', 'error');
+        }
+      } catch (e) {}
+    }
+
+    function sendDesktopNotification(job) {
+      if (!('Notification' in window) || Notification.permission !== 'granted' || !job) return;
+      try {
+        const modeText = job.printMode === 'color' ? 'COLOR' : 'B&W';
+        const fileCount = (job.files || []).length || 1;
+        const notif = new Notification(`नवीन प्रिंट जॉब #${job.id} • ${job.customer}`, {
+          body: `${String(job.type || 'file').toUpperCase()} (${fileCount} file) • ${modeText}`,
+          requireInteraction: true
+        });
+        notif.onclick = () => {
+          window.focus();
+          selectJob(job.id);
+          notif.close();
+        };
       } catch (e) {}
     }
 
@@ -982,6 +986,8 @@
           renderA4Canvas();
           if (hasNew && !isCustomerStandalone) {
             playChime();
+            const newJob = cloudJobs.find(j => j.cloudDocId && !prevIds.has(j.cloudDocId));
+            if (newJob) sendDesktopNotification(newJob);
             showToast('नवीन प्रिंट जॉब इनबॉक्समध्ये आला आहे!', 'success');
           }
         }
@@ -1019,6 +1025,8 @@
           renderA4Canvas();
           if (hasNew && !isCustomerStandalone) {
             playChime();
+            const newJob = cloudJobs.find(j => j.cloudDocId && !prevIds.has(j.cloudDocId));
+            if (newJob) sendDesktopNotification(newJob);
             showToast('नवीन प्रिंट जॉब इनबॉक्समध्ये आला आहे!', 'success');
           }
         }
@@ -1167,43 +1175,43 @@
       renderCustomerPreview();
       updateBillAndRateDisplays();
     }
-
-    function renderCustomerPreview() {
-      const box = document.getElementById('cust-preview-box');
-      const grid = document.getElementById('cust-preview-grid');
-      const countEl = document.getElementById('cust-preview-count');
-      if (!box || !grid) return;
-      if (!stagedFiles.length) { box.classList.add('hidden'); grid.innerHTML = ''; if (countEl) countEl.textContent = '0 file(s)'; return; }
-      box.classList.remove('hidden');
-      if (countEl) countEl.textContent = `${stagedFiles.length} file(s)`;
-      grid.innerHTML = stagedFiles.map((f, idx) => {
-        const lower = (f.name || '').toLowerCase();
-        if (/\.(jpg|jpeg|png|webp|gif)$/i.test(lower)) {
-          return `<div class="bg-white border border-slate-200 rounded-xl p-1.5 flex flex-col items-center justify-center gap-1 shadow-sm"><div class="w-full h-28 flex items-center justify-center overflow-hidden rounded-lg bg-slate-50"><img src="${f.url}" class="max-w-full max-h-full object-contain mx-auto my-auto" /></div><p class="text-[10px] font-bold text-slate-600 truncate w-full text-center">${f.name}</p></div>`;
-        }
-        if (lower.endsWith('.pdf')) {
-          return `<div class="bg-white border border-rose-200 rounded-xl p-1.5 flex flex-col items-center justify-center gap-1 shadow-sm"><div class="w-full h-28 flex items-center justify-center overflow-hidden rounded-lg bg-rose-50"><canvas id="cust-pdf-thumb-${idx}" class="max-w-full max-h-full object-contain mx-auto my-auto"></canvas></div><p class="text-[10px] font-bold text-rose-700 truncate w-full text-center">${f.name}</p></div>`;
-        }
-        return `<div class="bg-white border border-slate-200 rounded-xl p-3 flex flex-col items-center justify-center gap-1.5 shadow-sm text-center"><i data-lucide="file-text" class="w-7 h-7 text-royal-600"></i><p class="text-[10px] font-bold text-slate-700 truncate w-full">${f.name}</p><p class="text-[9px] font-semibold text-slate-400">${formatBytes(f.size)}</p></div>`;
-      }).join('');
-      lucide.createIcons();
-      stagedFiles.forEach((f, idx) => { if (f.name.toLowerCase().endsWith('.pdf')) renderPdfToCanvas(f.url, document.getElementById(`cust-pdf-thumb-${idx}`)); });
-    }
-
-    function saveVleSettings() {
+    async function saveVleSettings() {
       const nameVal = document.getElementById('center-name-input')?.value.trim();
       const bwVal = parseFloat(document.getElementById('rate-bw-input')?.value);
       const colorVal = parseFloat(document.getElementById('rate-color-input')?.value);
       const upiVal = document.getElementById('vle-upi-input')?.value.trim();
       const payeeVal = document.getElementById('vle-payee-input')?.value.trim();
-      if (nameVal) { centerName = nameVal; localStorage.setItem('lotus_center_name', centerName); }
-      if (!isNaN(bwVal) && bwVal > 0) bwRate = bwVal;
-      if (!isNaN(colorVal) && colorVal > 0) colorRate = colorVal;
-      if (upiVal) vleUpiId = upiVal;
-      if (payeeVal) vlePayeeName = payeeVal;
+
+      if (nameVal) {
+        centerName = nameVal;
+        localStorage.setItem('lotus_center_name', centerName);
+      }
+      if (!isNaN(bwVal) && bwVal > 0) {
+        bwRate = bwVal;
+        localStorage.setItem('lotus_bw_rate', String(bwRate));
+      }
+      if (!isNaN(colorVal) && colorVal > 0) {
+        colorRate = colorVal;
+        localStorage.setItem('lotus_color_rate', String(colorRate));
+      }
+      if (upiVal) {
+        vleUpiId = upiVal;
+        localStorage.setItem('lotus_upi_id', vleUpiId);
+      }
+      if (payeeVal) {
+        vlePayeeName = payeeVal;
+        localStorage.setItem('lotus_payee_name', vlePayeeName);
+      }
+
       updateBillAndRateDisplays();
       if (currentTab === 'qr') renderQrCode();
-      showToast('सेंटर सेटिंग्ज व रेट्स अपडेट झाले आहेत!', 'success');
+
+      const ok = await saveVleSettingsToCloud();
+      if (ok) {
+        showToast('सेंटर सेटिंग्ज, PhonePe व रेट्स क्लाउडवर सेव्ह झाले!', 'success');
+      } else {
+        showToast('स्थानिकरीत्या सेव्ह झाले, पण क्लाउड सिंकमध्ये त्रुटी आली.', 'error');
+      }
     }
 
     function regenerateCenterCode() {
@@ -1553,6 +1561,7 @@
       renderInbox();
       renderControlStates();
       renderA4Canvas();
+      updateNotificationBtnUI();
       lucide.createIcons();
       loadVleSettingsFromCloud();
       if (typeof window.startRealtimeInboxListener === 'function') {
