@@ -421,14 +421,19 @@
           </div>
         </div>
 
-        <!-- Quick Demo Add Buttons -->
-        <div class="pt-1">
-          <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5 text-center">Quick Demo Test</p>
-          <div class="grid grid-cols-4 gap-1.5">
-            <button type="button" onclick="addDemoJob('image')" class="py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-[10px] font-bold text-slate-700">+ Image</button>
-            <button type="button" onclick="addDemoJob('id')" class="py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-[10px] font-bold text-amber-800">+ ID Card</button>
-            <button type="button" onclick="addDemoJob('pdf')" class="py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-[10px] font-bold text-rose-800">+ 3 PDFs</button>
-            <button type="button" onclick="addDemoJob('word')" class="py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-[10px] font-bold text-blue-800">+ Word</button>
+        <!-- Pages Per Sheet (For PDF / Multi-page saving) -->
+        <div id="cust-pages-per-sheet-box" class="p-3 rounded-2xl bg-indigo-50 border border-indigo-200 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold text-indigo-900 flex items-center gap-1.5">
+              <i data-lucide="layout-grid" class="w-3.5 h-3.5 text-indigo-600"></i>
+              एका पानावर किती Pages? (Sheets)
+            </span>
+            <span class="text-[10px] font-bold text-indigo-700">1 शीट = 1 फी</span>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button type="button" onclick="setPagesPerSheet(1)" id="pps-1" class="pps-btn py-1.5 rounded-xl border-2 border-indigo-600 bg-indigo-600 text-white text-[11px] font-extrabold transition">1 Page</button>
+            <button type="button" onclick="setPagesPerSheet(2)" id="pps-2" class="pps-btn py-1.5 rounded-xl border-2 border-indigo-200 bg-white text-indigo-800 text-[11px] font-extrabold transition hover:border-indigo-400">2 per Sheet</button>
+            <button type="button" onclick="setPagesPerSheet(4)" id="pps-4" class="pps-btn py-1.5 rounded-xl border-2 border-indigo-200 bg-white text-indigo-800 text-[11px] font-extrabold transition hover:border-indigo-400">4 per Sheet</button>
           </div>
         </div>
 
@@ -450,44 +455,22 @@
           प्रिंटसाठी पाठवा (Send to Shop PC)
         </button>
       </div>
-    </div>
-  </main>
 
-  <!-- ==================== VIEW 3: COUNTER QR STAND ==================== -->
-  <main id="view-qr" class="hidden no-print flex-1 max-w-md w-full mx-auto px-4 py-8">
-    <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden text-center">
-      <div class="bg-gradient-to-r from-royal-800 via-royal-600 to-indigo-600 text-white px-6 py-7">
-        <span class="inline-block px-3 py-1 rounded-full bg-white/15 text-[11px] font-bold uppercase tracking-widest mb-2">VLE Mitra • Smart Print</span>
-        <h2 id="qr-center-title" class="text-2xl font-extrabold leading-tight">Lotus Computer<br />Online Services</h2>
-        <p class="text-xs text-royal-100 font-semibold mt-1">CSC / आपले सरकार सेवा केंद्र</p>
-      </div>
-
-      <div class="px-6 py-7 space-y-5">
+      <!-- Standalone Customer Success Screen (Shown after QR upload) -->
+      <div id="cust-success-screen" class="hidden p-8 text-center space-y-4">
+        <div class="w-16 h-16 mx-auto rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center">
+          <i data-lucide="check-circle-2" class="w-9 h-9"></i>
+        </div>
         <div>
-          <p class="text-xl font-extrabold text-royal-900">स्कॅन करा आणि प्रिंट पाठवा</p>
-          <p class="text-xs font-medium text-slate-500 mt-1">No App Download • थेट मोबाईलवरून आधार/कागदपत्रे पाठवा</p>
+          <h3 class="text-lg font-extrabold text-slate-800">फाइल यशस्वीरित्या पाठवली!</h3>
+          <p class="text-xs font-medium text-slate-500 mt-1">तुमची प्रिंट फाइल <span class="font-bold text-royal-700">Shop PC (VLE)</span> कडे पाठवली गेली आहे. कृपया काउंटरवर टोकन नंबर सांगा.</p>
         </div>
-
-        <!-- QR Container -->
-        <div class="inline-flex p-4 bg-white rounded-3xl shadow-inner border-2 border-dashed border-royal-300">
-          <div id="counter-qr-code" class="flex items-center justify-center"></div>
+        <div class="inline-block px-5 py-2.5 rounded-2xl bg-royal-50 border border-royal-200">
+          <p class="text-[10px] font-bold uppercase tracking-wider text-royal-600">Print Token Number</p>
+          <p id="cust-success-token" class="text-2xl font-black font-mono text-royal-900 mt-0.5">#103</p>
         </div>
-
-        <div class="bg-royal-50 rounded-2xl p-3 border border-royal-100 space-y-1">
-          <p class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Center Code: <span id="qr-center-code" class="font-mono text-royal-800">VLE-LOTUS01</span></p>
-          <p id="qr-link-display" class="text-xs font-mono font-bold text-royal-800 break-all mt-0.5"></p>
-        </div>
-
-        <div class="grid grid-cols-2 gap-2.5">
-          <button onclick="copyQrLink()" class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-extrabold flex items-center justify-center gap-1.5 transition">
-            <i data-lucide="copy" class="w-4 h-4"></i> Copy Link
-          </button>
-          <button onclick="regenerateQrToken()" class="py-2.5 px-3 rounded-xl bg-royal-100 hover:bg-royal-200 text-royal-900 text-xs font-extrabold flex items-center justify-center gap-1.5 transition">
-            <i data-lucide="refresh-cw" class="w-4 h-4"></i> Regenerate QR
-          </button>
-        </div>
-        <button onclick="window.print()" class="w-full py-3 rounded-xl bg-royal-600 hover:bg-royal-700 text-white text-xs font-extrabold flex items-center justify-center gap-2 shadow-sm transition">
-          <i data-lucide="printer" class="w-4 h-4"></i> Print Counter Poster
+        <button type="button" onclick="resetCustomerForm()" class="w-full py-3 rounded-2xl bg-royal-600 hover:bg-royal-700 text-white text-xs font-extrabold transition">
+          आणखी फाइल पाठवा (Upload Another File)
         </button>
       </div>
     </div>
@@ -636,6 +619,7 @@
     let isCustomerStandalone = false;
     let custTotalPdfPages = 0;
     let custSelectedPages = [];
+    let custPagesPerSheet = 1;
     const SAMPLE_ID_FRONT = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
       `<svg xmlns="http://www.w3.org/2000/svg" width="520" height="328" viewBox="0 0 520 328">
         <rect width="520" height="328" rx="18" fill="#ffffff" stroke="#e2e8f0" stroke-width="4"/>
@@ -1133,23 +1117,35 @@
     function updateBillAndRateDisplays() {
       const job = jobs.find(j => j.id === activeJobId);
       const copies = parseInt(document.getElementById('copies-input')?.value, 10) || (job ? job.copies : 1) || 1;
-      const pages = job ? (job.type === 'pdf' && job.files.length ? job.files.length : 1) : 1;
+      const pages = job
+        ? (job.type === 'id'
+            ? Math.max(1, Math.ceil(job.files.length / 2))
+            : (job.type === 'pdf' && job.files.length ? Math.ceil(job.files.length / (job.pagesPerSheet || 1)) : 1))
+        : 1;
       const activeRate = adminPrintMode === 'color' ? colorRate : bwRate;
       const totalBill = copies * pages * activeRate;
 
       const billEl = document.getElementById('admin-bill-amount');
       if (billEl) billEl.textContent = `₹${totalBill} (${pages}×${copies}×₹${activeRate})`;
-      const custPages = stagedFiles.length
-        ? (customerCategory === 'pdf'
-            ? (custSelectedPages.length || custTotalPdfPages || stagedFiles.length)
-            : stagedFiles.length)
-        : 1;
+
+      let custSheets = 1;
+      if (stagedFiles.length) {
+        if (customerCategory === 'id') {
+          // ID Card Front + Back prints on 1 single A4 sheet per pair
+          custSheets = Math.max(1, Math.ceil(stagedFiles.length / 2));
+        } else if (customerCategory === 'pdf') {
+          const rawPages = custSelectedPages.length || custTotalPdfPages || stagedFiles.length;
+          custSheets = Math.max(1, Math.ceil(rawPages / custPagesPerSheet));
+        } else {
+          custSheets = Math.max(1, Math.ceil(stagedFiles.length / custPagesPerSheet));
+        }
+      }
       const custRate = customerPrintMode === 'color' ? colorRate : bwRate;
-      const custTotal = custPages * custRate;
+      const custTotal = custSheets * custRate;
       const custBillEl = document.getElementById('cust-bill-amount');
       const custPayText = document.getElementById('cust-upi-btn-text');
       const custPayLink = document.getElementById('cust-upi-pay-link');
-      if (custBillEl) custBillEl.textContent = `₹${custTotal} (${custPages} पेज × ₹${custRate})`;
+      if (custBillEl) custBillEl.textContent = `₹${custTotal} (${custSheets} शीट × ₹${custRate})`;
       if (custPayText) custPayText.textContent = `Pay ₹${custTotal} via GPay / PhonePe / Paytm`;
       if (custPayLink) custPayLink.href = buildUpiUrl(custTotal);
 
@@ -1364,42 +1360,9 @@
       updateBillAndRateDisplays();
     }
 
-    function addDemoJob(type) {
-      const nextId = jobs.length ? Math.max(...jobs.map(j => j.id)) + 1 : 101;
-      const demoFiles = {
-        image: [{ name: 'Form_Photo.jpg', size: 215000, url: SAMPLE_DOC_IMG }],
-        id: [
-          { name: 'PAN_Front.jpg', size: 198000, url: SAMPLE_ID_FRONT },
-          { name: 'PAN_Back.jpg', size: 190000, url: SAMPLE_ID_BACK }
-        ],
-        pdf: [
-          { name: 'POLICE_VERIFICATION.pdf', size: 148000, url: '' },
-          { name: 'Income_Certificate.pdf', size: 210000, url: '' },
-          { name: 'Ration_Card.pdf', size: 320000, url: '' }
-        ],
-        word: [{ name: 'Marathi_Biodata.docx', size: 84000, url: '' }]
-      };
-
-      const newJob = {
-        id: nextId,
-        customer: document.getElementById('cust-name').value.trim() || 'ग्राहक (Demo)',
-        type,
-        printMode: customerPrintMode,
-        copies: 1,
-        createdAt: Date.now(),
-        expiresAt: Date.now() + 60 * 60 * 1000,
-        files: demoFiles[type] || demoFiles.image
-      };
-      jobs.unshift(newJob);
-      playChime();
-      showToast(`नवीन ${type.toUpperCase()} जॉब (#${nextId}) इनबॉक्समध्ये आला!`, 'success');
-      switchTab('admin');
-      selectJob(newJob.id);
-    }
-
     function submitCustomerJob() {
       if (!stagedFiles.length) {
-        addDemoJob(customerCategory);
+        showToast('कृपया आधी किमान एक फाइल निवडा!', 'error');
         return;
       }
       const nextId = jobs.length ? Math.max(...jobs.map(j => j.id)) + 1 : 101;
@@ -1408,90 +1371,149 @@
         customer: document.getElementById('cust-name').value.trim() || 'ग्राहक',
         type: customerCategory,
         printMode: customerPrintMode,
+        pagesPerSheet: custPagesPerSheet,
         copies: 1,
         createdAt: Date.now(),
         expiresAt: Date.now() + 60 * 60 * 1000,
         files: [...stagedFiles]
       };
-      stagedFiles = [];
-      document.getElementById('cust-file-input').value = '';
-      document.getElementById('selected-files-label').textContent = 'JPG, PNG, PDF, DOC/DOCX (एकापेक्षा जास्त चालतील)';
-
       jobs.unshift(newJob);
+      activeJobId = newJob.id;
       playChime();
-      showToast(`तुमचा जॉब (#${nextId}) प्रिंटसाठी पाठवला आहे!`, 'success');
-      switchTab('admin');
-      selectJob(newJob.id);
+
+      stagedFiles = [];
+      custTotalPdfPages = 0;
+      custSelectedPages = [];
+      custPagesPerSheet = 1;
+      setPagesPerSheet(1);
+      renderCustomerPreview();
+      updateBillAndRateDisplays();
+
+      if (isCustomerStandalone) {
+        const tokenEl = document.getElementById('cust-success-token');
+        if (tokenEl) tokenEl.textContent = `#${newJob.id}`;
+        const formWrap = document.querySelector('#view-customer .p-5');
+        const successEl = document.getElementById('cust-success-screen');
+        if (formWrap) formWrap.classList.add('hidden');
+        if (successEl) successEl.classList.remove('hidden');
+      } else {
+        showToast(`नवीन जॉब #${newJob.id} इनबॉक्समध्ये आला आहे!`, 'success');
+        switchTab('admin');
+        selectJob(newJob.id);
+      }
     }
 
-    // ==================== COUNTER QR CODE ====================
-    function getUploadUrl() {
-      const base = window.location.href.split('#')[0].split('?')[0];
-      return `${base}?center=${encodeURIComponent(centerCode)}&token=${qrToken}`;
+    function resetCustomerForm() {
+      const formWrap = document.querySelector('#view-customer .p-5');
+      const successEl = document.getElementById('cust-success-screen');
+      if (formWrap) formWrap.classList.remove('hidden');
+      if (successEl) successEl.classList.add('hidden');
+      const nameEl = document.getElementById('cust-name');
+      if (nameEl) nameEl.value = '';
+      const fileEl = document.getElementById('cust-file-input');
+      if (fileEl) fileEl.value = '';
+      const labelEl = document.getElementById('selected-files-label');
+      if (labelEl) labelEl.textContent = 'JPG, PNG, PDF, DOC/DOCX (एकापेक्षा जास्त चालतील)';
+      const pdfBox = document.getElementById('cust-pdf-pages-box');
+      if (pdfBox) pdfBox.classList.add('hidden');
+      stagedFiles = [];
+      custTotalPdfPages = 0;
+      custSelectedPages = [];
+      renderCustomerPreview();
+      updateBillAndRateDisplays();
+    }
+
+    function renderCustomerPageChips() {
+      const chipsEl = document.getElementById('cust-page-chips');
+      const totalEl = document.getElementById('cust-pdf-total-label');
+      if (totalEl) totalEl.textContent = `${custSelectedPages.length} पाने निवडली`;
+      if (!chipsEl) return;
+      chipsEl.innerHTML = Array.from({ length: custTotalPdfPages }, (_, i) => {
+        const p = i + 1;
+        const selected = custSelectedPages.includes(p);
+        return `<button type="button" onclick="toggleCustomerPage(${p})" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold border transition ${selected ? 'bg-rose-600 text-white border-rose-600' : 'bg-white text-slate-400 border-slate-200 line-through'}">${p}</button>`;
+      }).join('');
+    }
+
+    function toggleCustomerPage(p) {
+      if (custSelectedPages.includes(p)) {
+        if (custSelectedPages.length > 1) custSelectedPages = custSelectedPages.filter(x => x !== p);
+      } else {
+        custSelectedPages.push(p);
+        custSelectedPages.sort((a, b) => a - b);
+      }
+      renderCustomerPageChips();
+      updateBillAndRateDisplays();
+    }
+
+    function applyCustomerPageRange() {
+      const raw = (document.getElementById('cust-page-range')?.value || '').trim();
+      if (!raw) {
+        custSelectedPages = Array.from({ length: custTotalPdfPages }, (_, i) => i + 1);
+      } else {
+        const set = new Set();
+        raw.split(',').forEach(part => {
+          const range = part.trim().split('-').map(n => parseInt(n, 10));
+          if (range.length === 1 && !isNaN(range[0]) && range[0] >= 1 && range[0] <= custTotalPdfPages) {
+            set.add(range[0]);
+          } else if (range.length === 2 && !isNaN(range[0]) && !isNaN(range[1])) {
+            for (let i = Math.max(1, range[0]); i <= Math.min(custTotalPdfPages, range[1]); i++) set.add(i);
+          }
+        });
+        if (set.size > 0) custSelectedPages = Array.from(set).sort((a, b) => a - b);
+      }
+      renderCustomerPageChips();
+      updateBillAndRateDisplays();
+    }
+
+    function selectAllCustomerPages() {
+      const rangeEl = document.getElementById('cust-page-range');
+      if (rangeEl) rangeEl.value = '';
+      custSelectedPages = Array.from({ length: custTotalPdfPages }, (_, i) => i + 1);
+      renderCustomerPageChips();
+      updateBillAndRateDisplays();
+    }
+
+    function selectFirstCustomerPage() {
+      const rangeEl = document.getElementById('cust-page-range');
+      if (rangeEl) rangeEl.value = '1';
+      custSelectedPages = custTotalPdfPages > 0 ? [1] : [];
+      renderCustomerPageChips();
+      updateBillAndRateDisplays();
     }
 
     function renderQrCode() {
-      const url = getUploadUrl();
-      document.getElementById('qr-link-display').textContent = url;
-      updateBillAndRateDisplays();
-      const container = document.getElementById('counter-qr-code');
-      container.innerHTML = '';
-      qrInstance = new QRCode(container, {
+      const box = document.getElementById('qr-code-box');
+      if (!box || !window.QRCode) return;
+      const url = `${window.location.origin}${window.location.pathname}?center=${encodeURIComponent(centerCode)}`;
+      const linkEl = document.getElementById('qr-share-link');
+      if (linkEl) linkEl.value = url;
+      box.innerHTML = '';
+      qrInstance = new QRCode(box, {
         text: url,
-        width: 196,
-        height: 196,
+        width: 220,
+        height: 220,
         colorDark: '#4c1d95',
         colorLight: '#ffffff',
         correctLevel: QRCode.CorrectLevel.H
       });
     }
 
-    function copyQrLink() {
-      const url = getUploadUrl();
-      const temp = document.createElement('textarea');
-      temp.value = url;
-      document.body.appendChild(temp);
-      temp.select();
-      document.execCommand('copy');
-      temp.remove();
-      showToast('QR अपलोड लिंक कॉपी केली!', 'success');
-    }
-
-    function regenerateQrToken() {
-      qrToken = Math.random().toString(36).substring(2, 8).toUpperCase();
-      renderQrCode();
-      showToast('जुना QR बंद करून नवीन QR कोड तयार केला!', 'info');
-    }
-
-    // ==================== LIVE 60-MIN COUNTDOWN TIMER ====================
-    setInterval(() => {
-      const now = Date.now();
-      document.querySelectorAll('[data-expire]').forEach(el => {
-        const exp = parseInt(el.dataset.expire, 10);
-        el.textContent = '⏱ ' + formatCountdown(exp - now);
-      });
-    }, 1000);
-
-    // ==================== INIT ====================
+    // Initialize on load
     window.addEventListener('DOMContentLoaded', () => {
       const params = new URLSearchParams(window.location.search);
       const urlCenter = params.get('center');
       if (urlCenter) {
-        // Standalone Customer Mode when scanned via QR Code
         isCustomerStandalone = true;
         centerCode = urlCenter;
-        const headerEl = document.getElementById('main-header');
-        if (headerEl) headerEl.classList.add('hidden');
-        ['admin', 'qr', 'agent'].forEach(t => {
-          const el = document.getElementById(`view-${t}`);
-          if (el) el.classList.add('hidden');
-        });
-        const custEl = document.getElementById('view-customer');
-        if (custEl) custEl.classList.remove('hidden');
-      } else {
-        selectJob(activeJobId);
+        const header = document.getElementById('main-header');
+        if (header) header.classList.add('hidden');
+        ['admin', 'qr', 'agent'].forEach(t => document.getElementById(`view-${t}`)?.classList.add('hidden'));
+        document.getElementById('view-customer')?.classList.remove('hidden');
       }
-      updateBillAndRateDisplays();
+      renderInbox();
+      renderControlStates();
+      renderA4Canvas();
       lucide.createIcons();
     });
   </script>
