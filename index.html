@@ -135,7 +135,7 @@
 <body class="text-slate-800 antialiased min-h-screen flex flex-col">
 
   <!-- ==================== TOP NAVIGATION BAR ==================== -->
-  <header class="no-print sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+  <header id="main-header" class="no-print sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
     <div class="max-w-[1600px] mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
       <!-- Brand -->
       <div class="flex items-center gap-3">
@@ -387,21 +387,25 @@
           </label>
         </div>
 
-        <!-- Prominent Print Mode Selector (B&W vs Color Print) -->
-        <div>
-          <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2">प्रिंट प्रकार निवडा (Print Mode)</label>
-          <div class="grid grid-cols-2 gap-3">
-            <button type="button" id="cust-mode-bw" onclick="setCustomerPrintMode('bw')" class="p-3.5 rounded-2xl border-2 border-slate-800 bg-slate-800 text-white font-extrabold text-xs sm:text-sm flex flex-col items-center gap-1 transition shadow-md">
-              <i data-lucide="contrast" class="w-5 h-5"></i>
-              <span>Black & White (B&W)</span>
-              <span id="cust-bw-rate-label" class="text-[10px] font-bold opacity-90">₹2 / पेज</span>
-            </button>
-            <button type="button" id="cust-mode-color" onclick="setCustomerPrintMode('color')" class="p-3.5 rounded-2xl border-2 border-slate-200 bg-white text-slate-700 font-extrabold text-xs sm:text-sm flex flex-col items-center gap-1 transition hover:border-royal-300">
-              <i data-lucide="palette" class="w-5 h-5 text-royal-600"></i>
-              <span>Color Print</span>
-              <span id="cust-color-rate-label" class="text-[10px] font-bold opacity-75">₹10 / पेज</span>
-            </button>
+        <!-- Customer PDF Page Selection & Removal Box -->
+        <div id="cust-pdf-pages-box" class="hidden p-3.5 rounded-2xl bg-rose-50 border border-rose-200 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold text-rose-900 flex items-center gap-1.5">
+              <i data-lucide="files" class="w-4 h-4 text-rose-600"></i>
+              PDF पाने निवडा / काढा
+            </span>
+            <span id="cust-pdf-total-label" class="text-[11px] font-extrabold text-rose-700 bg-white px-2 py-0.5 rounded-full border border-rose-200">0 पाने निवडली</span>
           </div>
+          <div class="flex items-center gap-2">
+            <input id="cust-page-range" type="text" placeholder="उदा. 1-6 किंवा 1,3,5 (सर्व साठी रिकामे ठेवा)" oninput="applyCustomerPageRange()" class="flex-1 px-3 py-2 rounded-xl border border-rose-300 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-rose-500" />
+            <button type="button" onclick="selectAllCustomerPages()" class="px-2.5 py-2 rounded-xl bg-white border border-rose-300 text-rose-800 text-[11px] font-extrabold hover:bg-rose-100 transition whitespace-nowrap">All</button>
+            <button type="button" onclick="selectFirstCustomerPage()" class="px-2.5 py-2 rounded-xl bg-white border border-rose-300 text-rose-800 text-[11px] font-extrabold hover:bg-rose-100 transition whitespace-nowrap">फक्त 1</button>
+          </div>
+          <div id="cust-page-chips" class="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto pt-0.5">
+            <!-- Populated by JS -->
+          </div>
+          <p class="text-[10px] font-medium text-rose-700">ज्या पानावर क्लिक कराल ते पान प्रिंटमधून निघून जाईल / परत जोडता येईल.</p>
+        </div>
         </div>
 
         <!-- Quick Demo Add Buttons -->
@@ -616,8 +620,9 @@
     let imageRotation = 0;
     let activePdfIndex = 0;
     let stagedFiles = [];
-
-    // Sample SVG Data URIs for instant zero-network demo previews
+    let isCustomerStandalone = false;
+    let custTotalPdfPages = 0;
+    let custSelectedPages = [];
     const SAMPLE_ID_FRONT = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
       `<svg xmlns="http://www.w3.org/2000/svg" width="520" height="328" viewBox="0 0 520 328">
         <rect width="520" height="328" rx="18" fill="#ffffff" stroke="#e2e8f0" stroke-width="4"/>
@@ -954,17 +959,17 @@
 
       const billEl = document.getElementById('admin-bill-amount');
       if (billEl) billEl.textContent = `₹${totalBill} (${pages}×${copies}×₹${activeRate})`;
-
-      const admPayBtn = document.getElementById('admin-pay-btn-text');
-      if (admPayBtn) admPayBtn.textContent = `Pay ₹${totalBill} (UPI / QR)`;
-
-      const custPages = stagedFiles.length ? (customerCategory === 'pdf' ? stagedFiles.length : 1) : 1;
+      const custPages = stagedFiles.length
+        ? (customerCategory === 'pdf'
+            ? (custSelectedPages.length || custTotalPdfPages || stagedFiles.length)
+            : stagedFiles.length)
+        : 1;
       const custRate = customerPrintMode === 'color' ? colorRate : bwRate;
       const custTotal = custPages * custRate;
       const custBillEl = document.getElementById('cust-bill-amount');
       const custPayText = document.getElementById('cust-upi-btn-text');
       const custPayLink = document.getElementById('cust-upi-pay-link');
-      if (custBillEl) custBillEl.textContent = `₹${custTotal}`;
+      if (custBillEl) custBillEl.textContent = `₹${custTotal} (${custPages} पेज × ₹${custRate})`;
       if (custPayText) custPayText.textContent = `Pay ₹${custTotal} via GPay / PhonePe / Paytm`;
       if (custPayLink) custPayLink.href = buildUpiUrl(custTotal);
 
@@ -982,31 +987,19 @@
       const qrCenterCodeEl = document.getElementById('qr-center-code');
       if (qrCenterTitle) qrCenterTitle.textContent = centerName;
       if (qrCenterCodeEl) qrCenterCodeEl.textContent = centerCode;
-
       const headerBadge = document.getElementById('header-center-badge');
       if (headerBadge) headerBadge.textContent = centerCode;
+      const admPayText = document.getElementById('admin-pay-btn-text');
+      if (admPayText) admPayText.textContent = `Pay ₹${totalBill} (UPI / QR)`;
     }
 
-    // ==================== VLE SETTINGS ====================
-    function saveVleSettings() {
-      const nameVal = document.getElementById('center-name-input').value.trim();
-      const bwVal = parseFloat(document.getElementById('rate-bw-input').value);
-      const colorVal = parseFloat(document.getElementById('rate-color-input').value);
-      const upiVal = document.getElementById('vle-upi-input').value.trim();
-      const payeeVal = document.getElementById('vle-payee-input').value.trim();
-      if (nameVal) centerName = nameVal;
-      if (!isNaN(bwVal) && bwVal > 0) bwRate = bwVal;
-      if (!isNaN(colorVal) && colorVal > 0) colorRate = colorVal;
-      if (upiVal) vleUpiId = upiVal;
-      if (payeeVal) vlePayeeName = payeeVal;
-      updateBillAndRateDisplays();
-      showToast(`सेटिंग्ज सेव्ह झाल्या! (B&W ₹${bwRate} / Color ₹${colorRate} • UPI: ${vleUpiId})`, 'success');
-    }
-
+    // ==================== UPI PAYMENT & VLE SETTINGS ====================
     function buildUpiUrl(amount) {
-      const amt = Number(amount || 0).toFixed(2);
-      const note = encodeURIComponent(`Print Bill - ${centerCode}`);
-      return `upi://pay?pa=${encodeURIComponent(vleUpiId)}&pn=${encodeURIComponent(vlePayeeName)}&am=${amt}&cu=INR&tn=${note}`;
+      const safeAmount = Number(amount) > 0 ? Number(amount).toFixed(2) : '0.00';
+      const pa = encodeURIComponent((vleUpiId || '9822000000@ybl').trim());
+      const pn = encodeURIComponent((vlePayeeName || centerName || 'Lotus Computer').trim());
+      const tn = encodeURIComponent(`Print Bill - ${centerCode}`);
+      return `upi://pay?pa=${pa}&pn=${pn}&am=${safeAmount}&cu=INR&tn=${tn}`;
     }
 
     function openUpiPayModal() {
@@ -1017,47 +1010,181 @@
       const totalBill = copies * pages * activeRate;
       const upiUrl = buildUpiUrl(totalBill);
 
-      document.getElementById('upi-modal-amount').textContent = `₹${totalBill}`;
-      document.getElementById('upi-modal-payee').textContent = `${vlePayeeName} • ${vleUpiId}`;
-      document.getElementById('upi-modal-deep-link').href = upiUrl;
-
+      const modal = document.getElementById('upi-modal');
+      const amtEl = document.getElementById('upi-modal-amount');
+      const payeeEl = document.getElementById('upi-modal-payee');
+      const deepLink = document.getElementById('upi-modal-deep-link');
       const qrBox = document.getElementById('upi-modal-qr');
-      qrBox.innerHTML = '';
-      upiQrInstance = new QRCode(qrBox, {
-        text: upiUrl,
-        width: 180,
-        height: 180,
-        colorDark: '#065f46',
-        colorLight: '#ffffff',
-        correctLevel: QRCode.CorrectLevel.H
-      });
 
-      document.getElementById('upi-modal').classList.remove('hidden');
+      if (amtEl) amtEl.textContent = `₹${totalBill}`;
+      if (payeeEl) payeeEl.textContent = `${vlePayeeName || centerName} • ${vleUpiId}`;
+      if (deepLink) deepLink.href = upiUrl;
+      if (qrBox && window.QRCode) {
+        qrBox.innerHTML = '';
+        upiQrInstance = new QRCode(qrBox, {
+          text: upiUrl,
+          width: 180,
+          height: 180,
+          colorDark: '#065f46',
+          colorLight: '#ffffff',
+          correctLevel: QRCode.CorrectLevel.H
+        });
+      }
+      if (modal) modal.classList.remove('hidden');
       lucide.createIcons();
     }
 
     function closeUpiPayModal() {
-      document.getElementById('upi-modal').classList.add('hidden');
+      const modal = document.getElementById('upi-modal');
+      if (modal) modal.classList.add('hidden');
     }
 
     function handleUpiDirectClick(event) {
-      showToast('मोबाईलवर Google Pay / PhonePe / Paytm अ‍ॅप उघडत आहे...', 'success');
+      if (!vleUpiId || !vleUpiId.includes('@')) {
+        event.preventDefault();
+        showToast('कृपया VLE Setup मध्ये वैध UPI ID सेव्ह करा!', 'error');
+        return;
+      }
+      showToast('तुमचे UPI अ‍ॅप (GPay / PhonePe / Paytm) उघडत आहे...', 'info');
+    }
+
+    function saveVleSettings() {
+      centerName = document.getElementById('center-name-input').value.trim() || centerName;
+      centerCode = document.getElementById('center-code-input').value.trim() || centerCode;
+      bwRate = Math.max(0.5, parseFloat(document.getElementById('rate-bw-input').value) || 2);
+      colorRate = Math.max(1, parseFloat(document.getElementById('rate-color-input').value) || 10);
+      vleUpiId = document.getElementById('vle-upi-input').value.trim() || '9822000000@ybl';
+      vlePayeeName = document.getElementById('vle-payee-input').value.trim() || centerName;
+      updateBillAndRateDisplays();
+      if (currentTab === 'qr') renderQrCode();
+      showToast('Center Profile, Print Rates व UPI सेटिंग्ज सेव्ह झाले!', 'success');
     }
 
     function regenerateCenterCode() {
       centerCode = 'VLE-' + Math.random().toString(36).substring(2, 8).toUpperCase();
       document.getElementById('center-code-input').value = centerCode;
       updateBillAndRateDisplays();
-      showToast(`नवीन युनिक सेंटर कोड तयार झाला: ${centerCode}`, 'info');
+      if (currentTab === 'qr') renderQrCode();
+      showToast(`नवीन Center Code तयार झाला: ${centerCode}`, 'info');
     }
 
     function regenerateAgentToken() {
       agentToken = 'LOTUS-' + Math.random().toString(36).substring(2, 8).toUpperCase();
       document.getElementById('agent-token-input').value = agentToken;
-      showToast('नवीन Pairing Token तयार झाला!', 'info');
+      showToast('नवीन Windows Agent Pairing Token तयार झाला!', 'info');
     }
 
-    // ==================== A4 CANVAS & PDF.JS RENDERING ====================
+    async function handleMultiFileSelect(event) {
+      const files = Array.from(event.target.files || []);
+      if (!files.length) return;
+      stagedFiles = files.map(file => ({
+        name: file.name,
+        size: file.size,
+        url: URL.createObjectURL(file)
+      }));
+      document.getElementById('selected-files-label').textContent = `${files.length} फाइल निवडल्या: ${files.map(f => f.name).join(', ')}`;
+
+      const first = files[0].name.toLowerCase();
+      const pdfBox = document.getElementById('cust-pdf-pages-box');
+      if (first.endsWith('.pdf')) {
+        setCustomerCategory('pdf');
+        let total = 0;
+        for (const f of stagedFiles) {
+          try {
+            if (window.pdfjsLib) {
+              const doc = await pdfjsLib.getDocument(f.url).promise;
+              total += doc.numPages || 1;
+            } else {
+              total += 1;
+            }
+          } catch (e) {
+            total += 1;
+          }
+        }
+        custTotalPdfPages = total;
+        custSelectedPages = Array.from({ length: total }, (_, i) => i + 1);
+        document.getElementById('cust-page-range').value = '';
+        if (pdfBox) pdfBox.classList.remove('hidden');
+        renderCustomerPageChips();
+      } else {
+        custTotalPdfPages = 0;
+        custSelectedPages = [];
+        if (pdfBox) pdfBox.classList.add('hidden');
+        if (first.endsWith('.doc') || first.endsWith('.docx')) setCustomerCategory('word');
+      }
+      updateBillAndRateDisplays();
+    }
+
+    function renderCustomerPageChips() {
+      const chipsEl = document.getElementById('cust-page-chips');
+      const totalLbl = document.getElementById('cust-pdf-total-label');
+      if (!chipsEl || !totalLbl) return;
+      totalLbl.textContent = `${custSelectedPages.length} / ${custTotalPdfPages} पाने निवडली`;
+      chipsEl.innerHTML = Array.from({ length: custTotalPdfPages }, (_, i) => {
+        const p = i + 1;
+        const active = custSelectedPages.includes(p);
+        return `<button type="button" onclick="toggleCustomerPage(${p})" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold border transition ${active ? 'bg-rose-600 text-white border-rose-600 shadow-sm' : 'bg-white text-slate-400 border-slate-200 line-through'}">P${p}</button>`;
+      }).join('');
+    }
+
+    function toggleCustomerPage(p) {
+      if (custSelectedPages.includes(p)) {
+        if (custSelectedPages.length === 1) {
+          showToast('किमान १ पान प्रिंटसाठी निवडलेले असणे आवश्यक आहे!', 'error');
+          return;
+        }
+        custSelectedPages = custSelectedPages.filter(x => x !== p);
+      } else {
+        custSelectedPages.push(p);
+        custSelectedPages.sort((a, b) => a - b);
+      }
+      renderCustomerPageChips();
+      updateBillAndRateDisplays();
+    }
+
+    function selectAllCustomerPages() {
+      custSelectedPages = Array.from({ length: custTotalPdfPages }, (_, i) => i + 1);
+      document.getElementById('cust-page-range').value = '';
+      renderCustomerPageChips();
+      updateBillAndRateDisplays();
+    }
+
+    function selectFirstCustomerPage() {
+      if (!custTotalPdfPages) return;
+      custSelectedPages = [1];
+      document.getElementById('cust-page-range').value = '1';
+      renderCustomerPageChips();
+      updateBillAndRateDisplays();
+    }
+
+    function applyCustomerPageRange() {
+      const raw = document.getElementById('cust-page-range').value.trim();
+      if (!raw) {
+        selectAllCustomerPages();
+        return;
+      }
+      const set = new Set();
+      raw.split(',').forEach(part => {
+        const clean = part.trim();
+        if (clean.includes('-')) {
+          const [a, b] = clean.split('-').map(n => parseInt(n.trim(), 10));
+          if (!isNaN(a) && !isNaN(b)) {
+            const start = Math.max(1, Math.min(a, b));
+            const end = Math.min(custTotalPdfPages, Math.max(a, b));
+            for (let i = start; i <= end; i++) set.add(i);
+          }
+        } else {
+          const n = parseInt(clean, 10);
+          if (!isNaN(n) && n >= 1 && n <= custTotalPdfPages) set.add(n);
+        }
+      });
+      if (set.size > 0) {
+        custSelectedPages = Array.from(set).sort((a, b) => a - b);
+        renderCustomerPageChips();
+        updateBillAndRateDisplays();
+      }
+    }
+
     function getFilterClass() {
       if (activeFilter === 'bw') return 'filter-bw';
       if (activeFilter === 'color') return 'filter-color';
@@ -1065,29 +1192,23 @@
       return 'filter-original';
     }
 
-    function selectPdfPreview(index) {
-      activePdfIndex = index;
+    function selectPdfPreview(idx) {
+      activePdfIndex = idx;
       renderA4Canvas();
     }
 
     async function renderPdfToCanvas(url, canvasEl) {
-      if (!window.pdfjsLib || !url) return;
+      if (!window.pdfjsLib || !url || !canvasEl) return;
       try {
-        const pdf = await pdfjsLib.getDocument(url).promise;
-        const page = await pdf.getPage(1);
+        const pdfDoc = await pdfjsLib.getDocument(url).promise;
+        const page = await pdfDoc.getPage(1);
         const viewport = page.getViewport({ scale: 1.5 });
         canvasEl.width = viewport.width;
         canvasEl.height = viewport.height;
         const ctx = canvasEl.getContext('2d');
         await page.render({ canvasContext: ctx, viewport }).promise;
-      } catch (err) {
-        const ctx = canvasEl.getContext('2d');
-        canvasEl.width = 500;
-        canvasEl.height = 200;
-        ctx.fillStyle = '#475569';
-        ctx.font = 'bold 16px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText('PDF Preview (Demo / Unable to parse file)', 250, 105);
+      } catch (e) {
+        console.error('PDF render error:', e);
       }
     }
 
@@ -1370,7 +1491,23 @@
 
     // ==================== INIT ====================
     window.addEventListener('DOMContentLoaded', () => {
-      selectJob(activeJobId);
+      const params = new URLSearchParams(window.location.search);
+      const urlCenter = params.get('center');
+      if (urlCenter) {
+        // Standalone Customer Mode when scanned via QR Code
+        isCustomerStandalone = true;
+        centerCode = urlCenter;
+        const headerEl = document.getElementById('main-header');
+        if (headerEl) headerEl.classList.add('hidden');
+        ['admin', 'qr', 'agent'].forEach(t => {
+          const el = document.getElementById(`view-${t}`);
+          if (el) el.classList.add('hidden');
+        });
+        const custEl = document.getElementById('view-customer');
+        if (custEl) custEl.classList.remove('hidden');
+      } else {
+        selectJob(activeJobId);
+      }
       updateBillAndRateDisplays();
       lucide.createIcons();
     });
