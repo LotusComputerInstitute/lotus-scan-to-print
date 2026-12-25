@@ -158,10 +158,6 @@
           Admin Workbench
           <span id="inbox-count-badge" class="ml-1 px-1.5 py-0.2 rounded-full text-[10px] bg-royal-600 text-white">0</span>
         </button>
-        <button onclick="switchTab('customer')" id="tab-customer" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 whitespace-nowrap transition text-slate-600 hover:text-royal-700">
-          <i data-lucide="smartphone" class="w-3.5 h-3.5"></i>
-          Customer Upload (QR)
-        </button>
         <button onclick="switchTab('qr')" id="tab-qr" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 whitespace-nowrap transition text-slate-600 hover:text-royal-700">
           <i data-lucide="qr-code" class="w-3.5 h-3.5"></i>
           Counter QR Stand
@@ -205,9 +201,9 @@
       </div>
 
       <div class="p-3 border-t border-slate-100 bg-slate-50">
-        <button onclick="switchTab('customer')" class="w-full py-2.5 px-3 rounded-xl bg-royal-600 hover:bg-royal-700 text-white text-xs font-bold flex items-center justify-center gap-2 shadow-sm transition">
-          <i data-lucide="plus-circle" class="w-4 h-4"></i>
-          Test Customer Upload (नवीन जॉब पाठवा)
+        <button onclick="switchTab('qr')" class="w-full py-2.5 px-3 rounded-xl bg-royal-600 hover:bg-royal-700 text-white text-xs font-bold flex items-center justify-center gap-2 shadow-sm transition">
+          <i data-lucide="qr-code" class="w-4 h-4"></i>
+          Show Counter QR Stand
         </button>
       </div>
     </aside>
@@ -450,28 +446,52 @@
         </div>
 
         <!-- Submit Button -->
-        <button type="button" onclick="submitCustomerJob()" class="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-extrabold text-sm shadow-lg shadow-emerald-200 flex items-center justify-center gap-2 transition">
+        <button type="button" onclick="submitCustomerJob()" class="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold flex items-center justify-center gap-2 shadow-lg transition">
           <i data-lucide="send" class="w-4 h-4"></i>
           प्रिंटसाठी पाठवा (Send to Shop PC)
         </button>
       </div>
 
-      <!-- Standalone Customer Success Screen (Shown after QR upload) -->
+      <!-- Success Confirmation Screen (Standalone Customer Mode) -->
       <div id="cust-success-screen" class="hidden p-8 text-center space-y-4">
         <div class="w-16 h-16 mx-auto rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center">
           <i data-lucide="check-circle-2" class="w-9 h-9"></i>
         </div>
-        <div>
-          <h3 class="text-lg font-extrabold text-slate-800">फाइल यशस्वीरित्या पाठवली!</h3>
-          <p class="text-xs font-medium text-slate-500 mt-1">तुमची प्रिंट फाइल <span class="font-bold text-royal-700">Shop PC (VLE)</span> कडे पाठवली गेली आहे. कृपया काउंटरवर टोकन नंबर सांगा.</p>
-        </div>
-        <div class="inline-block px-5 py-2.5 rounded-2xl bg-royal-50 border border-royal-200">
-          <p class="text-[10px] font-bold uppercase tracking-wider text-royal-600">Print Token Number</p>
-          <p id="cust-success-token" class="text-2xl font-black font-mono text-royal-900 mt-0.5">#103</p>
-        </div>
+        <h3 class="text-lg font-black text-slate-800">फाइल यशस्वीरित्या पाठवली!</h3>
+        <p class="text-xs font-bold text-slate-500">तुमचा टोकन नंबर दुकानदाराला सांगा:</p>
+        <div id="cust-success-token" class="inline-block px-5 py-2 rounded-2xl bg-royal-100 text-royal-800 font-mono text-2xl font-black tracking-wider">#103</div>
         <button type="button" onclick="resetCustomerForm()" class="w-full py-3 rounded-2xl bg-royal-600 hover:bg-royal-700 text-white text-xs font-extrabold transition">
-          आणखी फाइल पाठवा (Upload Another File)
+          आणखी फाइल पाठवा (Upload More)
         </button>
+      </div>
+    </div>
+  </main>
+
+  <!-- ==================== VIEW 3: COUNTER QR STAND ==================== -->
+  <main id="view-qr" class="hidden no-print flex-1 max-w-xl w-full mx-auto px-4 py-8">
+    <div class="bg-white rounded-3xl border border-slate-200 shadow-xl overflow-hidden text-center">
+      <div class="bg-gradient-to-r from-royal-700 via-royal-600 to-indigo-600 text-white p-6">
+        <p class="text-[11px] font-bold uppercase tracking-widest text-royal-100">Scan to Print • No App Needed</p>
+        <h2 id="qr-center-title" class="text-2xl font-black mt-1">Lotus Computer Online Services</h2>
+        <span id="qr-center-code" class="inline-block mt-2 px-3 py-1 rounded-full bg-white/20 font-mono text-xs font-extrabold tracking-wider">VLE-LOTUS01</span>
+      </div>
+      <div class="p-8 space-y-5">
+        <div class="inline-flex p-4 bg-white rounded-3xl border-2 border-dashed border-royal-300 shadow-sm">
+          <div id="qr-code-box"></div>
+        </div>
+        <p class="text-sm font-bold text-slate-700">तुमच्या मोबाईलने स्कॅन करा आणि थेट प्रिंट पाठवा!</p>
+        <div class="flex items-center gap-2">
+          <input id="qr-share-link" type="text" readonly class="flex-1 px-3 py-2.5 rounded-xl border border-slate-300 bg-slate-50 font-mono text-xs font-bold text-slate-700" />
+          <button type="button" onclick="copyQrLink()" class="px-3.5 py-2.5 rounded-xl bg-royal-600 hover:bg-royal-700 text-white text-xs font-extrabold transition">Copy</button>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <button type="button" onclick="window.print()" class="py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition">
+            <i data-lucide="printer" class="w-4 h-4"></i> Print Stand
+          </button>
+          <button type="button" onclick="regenerateCenterCode()" class="py-2.5 px-4 rounded-xl bg-royal-50 hover:bg-royal-100 text-royal-800 border border-royal-200 text-xs font-extrabold flex items-center justify-center gap-1.5 transition">
+            <i data-lucide="refresh-cw" class="w-4 h-4"></i> New Code
+          </button>
+        </div>
       </div>
     </div>
   </main>
@@ -752,12 +772,15 @@
     function switchTab(tab) {
       currentTab = tab;
       ['admin', 'customer', 'qr', 'agent'].forEach(t => {
-        document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
+        const viewEl = document.getElementById(`view-${t}`);
+        if (viewEl) viewEl.classList.toggle('hidden', t !== tab);
         const btn = document.getElementById(`tab-${t}`);
-        if (t === tab) {
-          btn.className = 'tab-btn px-3 py-1.5 rounded-lg text-xs font-extrabold flex items-center gap-1.5 whitespace-nowrap transition bg-white text-royal-800 shadow-sm';
-        } else {
-          btn.className = 'tab-btn px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 whitespace-nowrap transition text-slate-600 hover:text-royal-700';
+        if (btn) {
+          if (t === tab) {
+            btn.className = 'tab-btn px-3 py-1.5 rounded-lg text-xs font-extrabold flex items-center gap-1.5 whitespace-nowrap transition bg-white text-royal-800 shadow-sm';
+          } else {
+            btn.className = 'tab-btn px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 whitespace-nowrap transition text-slate-600 hover:text-royal-700';
+          }
         }
       });
 
