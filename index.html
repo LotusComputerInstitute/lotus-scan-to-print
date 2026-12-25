@@ -522,9 +522,9 @@
         </div>
 
         <!-- Submit Button -->
-        <button type="button" onclick="submitCustomerJob()" class="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold flex items-center justify-center gap-2 shadow-lg transition">
+        <button id="cust-submit-btn" type="button" onclick="submitCustomerJob()" class="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 disabled:cursor-not-allowed text-white text-sm font-extrabold flex items-center justify-center gap-2 shadow-lg transition">
           <i data-lucide="send" class="w-4 h-4"></i>
-          प्रिंटसाठी पाठवा (Send to Shop PC)
+          <span id="cust-submit-btn-text">प्रिंटसाठी पाठवा (Send to Shop PC)</span>
         </button>
       </div>
 
@@ -1589,14 +1589,6 @@
       }
       if (modal) modal.classList.remove('hidden');
       lucide.createIcons();
-      stagedFiles.forEach((f, idx) => {
-        if (f.name.toLowerCase().endsWith('.pdf')) {
-          const thumbCanvas = document.getElementById(`cust-pdf-thumb-${idx}`);
-          if (thumbCanvas && typeof renderPdfToCanvas === 'function') {
-            renderPdfToCanvas(f.url, thumbCanvas);
-          }
-        }
-      });
     }
 
     async function submitCustomerJob() {
@@ -1604,69 +1596,82 @@
         showToast('कृपया आधी किमान एक फाइल निवडा!', 'error');
         return;
       }
-      const nextId = Math.floor(100 + (Date.now() % 900));
-      const custNameEl = document.getElementById('cust-name');
-      const customerLabel = (custNameEl && custNameEl.value.trim()) ? custNameEl.value.trim() : 'ग्राहक';
+      const btn = document.getElementById('cust-submit-btn');
+      const btnText = document.getElementById('cust-submit-btn-text');
+      if (btn) btn.disabled = true;
+      if (btnText) btnText.textContent = 'पाठवत आहे... (Sending...)';
 
-      const preparedFiles = [];
-      for (const f of stagedFiles) {
-        const dataUrl = await fileToCloudDataUrl(f);
-        preparedFiles.push({
-          name: f.name,
-          size: f.size || 0,
-          url: dataUrl || f.url
-        });
-      }
+      try {
+        const nextId = Math.floor(100 + (Date.now() % 900));
+        const custNameEl = document.getElementById('cust-name');
+        const customerLabel = (custNameEl && custNameEl.value.trim()) ? custNameEl.value.trim() : 'ग्राहक';
 
-      const newJob = {
-        id: nextId,
-        centerCode: centerCode,
-        customer: customerLabel,
-        type: customerCategory,
-        printMode: customerPrintMode,
-        pagesPerSheet: custPagesPerSheet,
-        copies: 1,
-        createdAt: Date.now(),
-        expiresAt: Date.now() + 60 * 60 * 1000,
-        files: preparedFiles
-      };
-
-      // Send to Cloud (Real-time Inbox) if available
-      if (window.__fbReady && window.__fbUser && window.__fbDb) {
-        try {
-          const { collection, addDoc } = window.__fbFns;
-          const colRef = collection(window.__fbDb, 'artifacts', window.__fbAppId, 'public', 'data', 'print_jobs');
-          await addDoc(colRef, newJob);
-        } catch (err) {
-          console.error('Cloud upload error:', err);
-          showToast('क्लाउडवर पाठवताना त्रुटी आली, कृपया पुन्हा प्रयत्न करा.', 'error');
-          return;
+        const preparedFiles = [];
+        for (const f of stagedFiles) {
+          const dataUrl = await fileToCloudDataUrl(f);
+          preparedFiles.push({
+            name: f.name,
+            size: f.size || 0,
+            url: dataUrl || ''
+          });
         }
-      }
 
-      jobs.unshift(newJob);
-      activeJobId = newJob.id;
-      playChime();
+        const newJob = {
+          id: nextId,
+          centerCode: centerCode,
+          customer: customerLabel,
+          type: customerCategory,
+          printMode: customerPrintMode,
+          pagesPerSheet: custPagesPerSheet,
+          copies: 1,
+          createdAt: Date.now(),
+          expiresAt: Date.now() + 60 * 60 * 1000,
+          files: preparedFiles
+        };
 
-      stagedFiles = [];
-      custTotalPdfPages = 0;
-      custSelectedPages = [];
-      custPagesPerSheet = 1;
-      setPagesPerSheet(1);
-      renderCustomerPreview();
-      updateBillAndRateDisplays();
+        // Send to Cloud (Real-time Inbox) if available
+        if (window.__fbReady && window.__fbUser && window.__fbDb) {
+          try {
+            const { collection, addDoc } = window.__fbFns;
+            const colRef = collection(window.__fbDb, 'artifacts', window.__fbAppId, 'public', 'data', 'print_jobs');
+            await addDoc(colRef, newJob);
+          } catch (err) {
+            console.error('Cloud upload error:', err);
+            showToast('क्लाउडवर पाठवताना त्रुटी आली: ' + (err.message || 'कृपया पुन्हा प्रयत्न करा'), 'error');
+            return;
+          }
+        }
 
-      if (isCustomerStandalone) {
-        const tokenEl = document.getElementById('cust-success-token');
-        if (tokenEl) tokenEl.textContent = `#${newJob.id}`;
-        const formWrap = document.querySelector('#view-customer .p-5');
-        const successEl = document.getElementById('cust-success-screen');
-        if (formWrap) formWrap.classList.add('hidden');
-        if (successEl) successEl.classList.remove('hidden');
-      } else {
-        showToast(`नवीन जॉब #${newJob.id} इनबॉक्समध्ये आला आहे!`, 'success');
-        switchTab('admin');
-        selectJob(newJob.id);
+        jobs.unshift(newJob);
+        activeJobId = newJob.id;
+        playChime();
+
+        stagedFiles = [];
+        custTotalPdfPages = 0;
+        custSelectedPages = [];
+        custPagesPerSheet = 1;
+        setPagesPerSheet(1);
+        renderCustomerPreview();
+        updateBillAndRateDisplays();
+
+        if (isCustomerStandalone) {
+          const tokenEl = document.getElementById('cust-success-token');
+          if (tokenEl) tokenEl.textContent = `#${newJob.id}`;
+          const formWrap = document.querySelector('#view-customer .p-5');
+          const successEl = document.getElementById('cust-success-screen');
+          if (formWrap) formWrap.classList.add('hidden');
+          if (successEl) successEl.classList.remove('hidden');
+        } else {
+          showToast(`नवीन जॉब #${newJob.id} इनबॉक्समध्ये आला आहे!`, 'success');
+          switchTab('admin');
+          selectJob(newJob.id);
+        }
+      } catch (e) {
+        console.error('Submit error:', e);
+        showToast('प्रिंट पाठवताना अडचण आली: ' + (e.message || ''), 'error');
+      } finally {
+        if (btn) btn.disabled = false;
+        if (btnText) btnText.textContent = 'प्रिंटसाठी पाठवा (Send to Shop PC)';
       }
     }
 
