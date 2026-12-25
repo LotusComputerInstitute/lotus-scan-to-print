@@ -676,38 +676,97 @@
     let agentToken = 'LOTUS-' + Math.random().toString(36).substring(2, 8).toUpperCase();
     let centerName = localStorage.getItem('lotus_center_name') || 'Lotus Computer Online Services';
     let centerCode = localStorage.getItem('lotus_center_code') || 'VLE-LOTUS01';
-    let bwRate = 2;
-    let colorRate = 10;
-    let vleUpiId = '9822000000@ybl';
-    let vlePayeeName = 'Lotus Computer';
+    let bwRate = parseFloat(localStorage.getItem('lotus_bw_rate')) || 2;
+    let colorRate = parseFloat(localStorage.getItem('lotus_color_rate')) || 10;
+    let vleUpiId = localStorage.getItem('lotus_upi_id') || '9822000000@ybl';
+    let vlePayeeName = localStorage.getItem('lotus_payee_name') || 'Lotus Computer';
     let qrInstance = null;
     let upiQrInstance = null;
-    let activeLayout = 'front-back';
-    let activeFilter = 'original';
-    let adminPrintMode = 'bw';
-    let customerCategory = 'image';
-    let customerPrintMode = 'bw';
-    let inboxFilter = 'all';
+
+    // Core Application State
+    let jobs = [];
+    let activeJobId = null;
     let currentTab = 'admin';
+    let inboxFilter = 'all';
+    let activeLayout = 'full';
+    let activeFilter = 'bw';
+    let adminPrintMode = 'bw';
+    let customerPrintMode = 'bw';
+    let customerCategory = 'image';
+    let activePdfIndex = 0;
     let imageRotation = 0;
     let imageFlipH = false;
     let imageScale = 100;
     let imageBrightness = 100;
     let imageContrast = 100;
-    let activePdfIndex = 0;
     let stagedFiles = [];
-    let isCustomerStandalone = false;
     let custTotalPdfPages = 0;
     let custSelectedPages = [];
     let custPagesPerSheet = 1;
-    let jobs = [];
-    let activeJobId = null;
+    let isCustomerStandalone = false;
 
-    function formatBytes(bytes) {
-      if (!bytes || bytes === 0) return '0 KB';
-      const k = 1024;
-      if (bytes < k * k) return Math.round(bytes / k) + ' KB';
-      return (bytes / (k * k)).toFixed(1) + ' MB';
+    async function saveVleSettingsToCloud() {
+      try {
+        const appId = window.__fbAppId || 'lotus-scan-to-print';
+        const url = `https://firestore.googleapis.com/v1/projects/lotus-scan-to-print/databases/(default)/documents/artifacts/${appId}/public/data/center_settings/${encodeURIComponent(centerCode)}`;
+        const payload = {
+          fields: {
+            centerName: { stringValue: String(centerName) },
+            bwRate: { doubleValue: Number(bwRate) },
+            colorRate: { doubleValue: Number(colorRate) },
+            vleUpiId: { stringValue: String(vleUpiId) },
+            vlePayeeName: { stringValue: String(vlePayeeName) },
+            updatedAt: { integerValue: String(Date.now()) }
+          }
+        };
+        const resp = await fetch(url, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        return resp.ok;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    async function loadVleSettingsFromCloud() {
+      try {
+        const appId = window.__fbAppId || 'lotus-scan-to-print';
+        const url = `https://firestore.googleapis.com/v1/projects/lotus-scan-to-print/databases/(default)/documents/artifacts/${appId}/public/data/center_settings/${encodeURIComponent(centerCode)}`;
+        const resp = await fetch(url);
+        if (!resp.ok) return;
+        const json = await resp.json();
+        const f = json.fields || {};
+        if (f.centerName?.stringValue) centerName = f.centerName.stringValue;
+        if (f.bwRate?.doubleValue || f.bwRate?.integerValue) bwRate = Number(f.bwRate.doubleValue || f.bwRate.integerValue);
+        if (f.colorRate?.doubleValue || f.colorRate?.integerValue) colorRate = Number(f.colorRate.doubleValue || f.colorRate.integerValue);
+        if (f.vleUpiId?.stringValue) vleUpiId = f.vleUpiId.stringValue;
+        if (f.vlePayeeName?.stringValue) vlePayeeName = f.vlePayeeName.stringValue;
+        localStorage.setItem('lotus_center_name', centerName);
+        localStorage.setItem('lotus_bw_rate', String(bwRate));
+        localStorage.setItem('lotus_color_rate', String(colorRate));
+        localStorage.setItem('lotus_upi_id', vleUpiId);
+        localStorage.setItem('lotus_payee_name', vlePayeeName);
+        updateBillAndRateDisplays();
+      } catch (e) {}
+    }
+
+    async function saveVleSettings() {
+      const nameVal = document.getElementById('center-name-input')?.value.trim();
+      const bwVal = parseFloat(document.getElementById('rate-bw-input')?.value);
+      const colorVal = parseFloat(document.getElementById('rate-color-input')?.value);
+      const upiVal = document.getElementById('vle-upi-input')?.value.trim();
+      const payeeVal = document.getElementById('vle-payee-input')?.value.trim();
+      if (nameVal) { centerName = nameVal; localStorage.setItem('lotus_center_name', centerName); }
+      if (!isNaN(bwVal) && bwVal > 0) { bwRate = bwVal; localStorage.setItem('lotus_bw_rate', String(bwRate)); }
+      if (!isNaN(colorVal) && colorVal > 0) { colorRate = colorVal; localStorage.setItem('lotus_color_rate', String(colorRate)); }
+      if (upiVal) { vleUpiId = upiVal; localStorage.setItem('lotus_upi_id', vleUpiId); }
+      if (payeeVal) { vlePayeeName = payeeVal; localStorage.setItem('lotus_payee_name', vlePayeeName); }
+      updateBillAndRateDisplays();
+      if (currentTab === 'qr') renderQrCode();
+      const ok = await saveVleSettingsToCloud();
+      showToast(ok ? 'सेटिंग्ज व PhonePe/UPI क्लाउडवर सेव्ह झाले! कस्टमरला लगेच दिसेल.' : 'लोकल सेव्ह झाले (क्लाउड अपडेटसाठी इंटरनेट तपासा).', ok ? 'success' : 'error');
     }
 
     function formatCountdown(ms) {
@@ -1495,6 +1554,7 @@
       renderControlStates();
       renderA4Canvas();
       lucide.createIcons();
+      loadVleSettingsFromCloud();
       if (typeof window.startRealtimeInboxListener === 'function') {
         window.startRealtimeInboxListener();
       }
