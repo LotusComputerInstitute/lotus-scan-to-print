@@ -978,7 +978,72 @@
 
     // ==================== REAL-TIME CLOUD INBOX SYNC ====================
     let unsubCloudInbox = null;
+    let restPollTimer = null;
+
+    function parseFirestoreDoc(docItem) {
+      const f = docItem.fields || {};
+      const id = Number(f.id?.integerValue || f.id?.doubleValue || 0);
+      const filesArr = (f.files?.arrayValue?.values || []).map(v => {
+        const mf = v.mapValue?.fields || {};
+        return {
+          name: mf.name?.stringValue || 'file',
+          size: Number(mf.size?.integerValue || 0),
+          url: mf.url?.stringValue || ''
+        };
+      });
+      return {
+        cloudDocId: (docItem.name || '').split('/').pop(),
+        id: id || Math.floor(100 + Math.random() * 900),
+        centerCode: f.centerCode?.stringValue || centerCode,
+        customer: f.customer?.stringValue || 'ग्राहक',
+        type: f.type?.stringValue || 'image',
+        printMode: f.printMode?.stringValue || 'bw',
+        pagesPerSheet: Number(f.pagesPerSheet?.integerValue || 1),
+        copies: Number(f.copies?.integerValue || 1),
+        createdAt: Number(f.createdAt?.integerValue || Date.now()),
+        expiresAt: Number(f.expiresAt?.integerValue || (Date.now() + 3600000)),
+        files: filesArr
+      };
+    }
+
+    async function fetchInboxViaRest() {
+      try {
+        const appId = window.__fbAppId || 'lotus-scan-to-print';
+        const url = `https://firestore.googleapis.com/v1/projects/lotus-scan-to-print/databases/(default)/documents/artifacts/${appId}/public/data/print_jobs`;
+        const resp = await fetch(url);
+        if (!resp.ok) return;
+        const json = await resp.json();
+        const docs = json.documents || [];
+        const now = Date.now();
+        const prevIds = new Set(jobs.map(j => j.cloudDocId).filter(Boolean));
+        const cloudJobs = docs.map(parseFirestoreDoc).filter(d => {
+          if (d.centerCode && centerCode && d.centerCode !== centerCode) return false;
+          if (d.expiresAt && d.expiresAt < now) return false;
+          return true;
+        });
+        cloudJobs.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        const hasNew = cloudJobs.some(j => j.cloudDocId && !prevIds.has(j.cloudDocId));
+        if (cloudJobs.length > 0 || prevIds.size > 0) {
+          jobs = cloudJobs;
+          if (!jobs.some(j => j.id === activeJobId)) {
+            activeJobId = jobs.length ? jobs[0].id : null;
+          }
+          renderInbox();
+          renderControlStates();
+          renderA4Canvas();
+          if (hasNew && !isCustomerStandalone) {
+            playChime();
+            showToast('नवीन प्रिंट जॉब इनबॉक्समध्ये आला आहे!', 'success');
+          }
+        }
+      } catch (e) {}
+    }
+
     window.startRealtimeInboxListener = function () {
+      if (!restPollTimer) {
+        fetchInboxViaRest();
+        restPollTimer = setInterval(fetchInboxViaRest, 2500);
+      }
       if (!window.__fbReady || !window.__fbUser || !window.__fbDb || unsubCloudInbox) return;
       const { collection, onSnapshot } = window.__fbFns;
       const colRef = collection(window.__fbDb, 'artifacts', window.__fbAppId, 'public', 'data', 'print_jobs');
@@ -1599,6 +1664,7 @@
           correctLevel: QRCode.CorrectLevel.H
         });
       }
+
       if (modal) modal.classList.remove('hidden');
       lucide.createIcons();
     }
@@ -1608,52 +1674,94 @@
         showToast('कृपया आधी किमान एक फाइल निवडा!', 'error');
         return;
       }
+
       const btn = document.getElementById('cust-submit-btn');
       const btnText = document.getElementById('cust-submit-btn-text');
       if (btn) btn.disabled = true;
       if (btnText) btnText.textContent = 'पाठवत आहे... (Sending...)';
 
       try {
-        const nextId = Math.floor(100 + (Date.now() % 900));
-        const custNameEl = document.getElementById('cust-name');
-        const customerLabel = (custNameEl && custNameEl.value.trim()) ? custNameEl.value.trim() : 'ग्राहक';
-
-        const preparedFiles = [];
+        const custName = (document.getElementById('cust-name')?.value || '').trim() || 'ग्राहक';
+        const cloudFiles = [];
         for (const f of stagedFiles) {
           const dataUrl = await fileToCloudDataUrl(f);
-          preparedFiles.push({
+          cloudFiles.push({
             name: f.name,
             size: f.size || 0,
             url: dataUrl || ''
           });
         }
 
+        const now = Date.now();
         const newJob = {
-          id: nextId,
-          centerCode: centerCode,
-          customer: customerLabel,
-          type: customerCategory,
-          printMode: customerPrintMode,
-          pagesPerSheet: custPagesPerSheet,
+          id: Math.floor(100 + Math.random() * 900),
+          centerCode: centerCode || 'VLE-LOTUS01',
+          customer: custName,
+          type: customerCategory || 'image',
+          printMode: customerPrintMode || 'bw',
+          pagesPerSheet: custPagesPerSheet || 1,
           copies: 1,
-          createdAt: Date.now(),
-          expiresAt: Date.now() + 60 * 60 * 1000,
-          files: preparedFiles
+          createdAt: now,
+          expiresAt: now + 60 * 60 * 1000,
+          files: cloudFiles
         };
 
-        // Send to Cloud (Real-time Inbox) if available, with 10s safety timeout
-        if (window.__fbReady && window.__fbUser && window.__fbDb) {
-          try {
+        // Send to Cloud (Direct REST API + SDK fallback)
+        const appId = window.__fbAppId || 'lotus-scan-to-print';
+        const restUrl = `https://firestore.googleapis.com/v1/projects/lotus-scan-to-print/databases/(default)/documents/artifacts/${appId}/public/data/print_jobs`;
+        const restPayload = {
+          fields: {
+            id: { integerValue: String(newJob.id) },
+            centerCode: { stringValue: String(newJob.centerCode) },
+            customer: { stringValue: String(newJob.customer) },
+            type: { stringValue: String(newJob.type) },
+            printMode: { stringValue: String(newJob.printMode) },
+            pagesPerSheet: { integerValue: String(newJob.pagesPerSheet) },
+            copies: { integerValue: String(newJob.copies) },
+            createdAt: { integerValue: String(newJob.createdAt) },
+            expiresAt: { integerValue: String(newJob.expiresAt) },
+            files: {
+              arrayValue: {
+                values: newJob.files.map(f => ({
+                  mapValue: {
+                    fields: {
+                      name: { stringValue: String(f.name) },
+                      size: { integerValue: String(f.size || 0) },
+                      url: { stringValue: String(f.url || '') }
+                    }
+                  }
+                }))
+              }
+            }
+          }
+        };
+
+        let uploaded = false;
+        try {
+          const resp = await fetch(restUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(restPayload)
+          });
+          if (resp.ok) {
+            uploaded = true;
+          } else {
+            const errTxt = await resp.text();
+            throw new Error(`REST ${resp.status}: ${errTxt}`);
+          }
+        } catch (restErr) {
+          console.warn('REST upload fallback to SDK:', restErr);
+          if (window.__fbReady && window.__fbUser && window.__fbDb) {
             const { collection, addDoc } = window.__fbFns;
             const colRef = collection(window.__fbDb, 'artifacts', window.__fbAppId, 'public', 'data', 'print_jobs');
             const uploadPromise = addDoc(colRef, newJob);
             const timeoutPromise = new Promise((_, reject) =>
-              setTimeout(() => reject(new Error('Timeout: Firebase ने प्रतिसाद दिला नाही. Firestore Rules / Internet तपासा.')), 10000)
+              setTimeout(() => reject(new Error('Timeout: Firestore Rules तपासा.')), 8000)
             );
             await Promise.race([uploadPromise, timeoutPromise]);
-          } catch (err) {
-            console.error('Cloud upload error:', err);
-            showToast('क्लाउडवर पाठवताना त्रुटी आली: ' + (err.message || 'कृपया पुन्हा प्रयत्न करा'), 'error');
+            uploaded = true;
+          } else {
+            showToast('क्लाउडवर पाठवताना त्रुटी आली: ' + (restErr.message || 'Firestore Rules तपासा'), 'error');
             return;
           }
         }
