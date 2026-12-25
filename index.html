@@ -263,7 +263,7 @@
 
     <!-- Center Canvas: Uncluttered A4 Preview -->
     <section class="lg:col-span-6 flex flex-col gap-3">
-      <!-- External Toolbar Above A4 (Keeps A4 sheet completely clean) -->
+      <!-- External Toolbar Above A4 -->
       <div id="preview-top-bar" class="bg-white rounded-2xl border border-slate-200 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 shadow-sm">
         <div class="flex items-center gap-2 min-w-0">
           <span class="px-2.5 py-1 rounded-lg bg-royal-100 text-royal-800 text-[11px] font-extrabold tracking-wide whitespace-nowrap">A4 PREVIEW (210 × 297 MM)</span>
@@ -285,7 +285,7 @@
         </div>
       </div>
 
-      <!-- Multi-PDF Selector Bar (Hidden unless active job is PDF) -->
+      <!-- Multi-PDF Selector Bar -->
       <div id="pdf-batch-toolbar" class="hidden bg-white rounded-2xl border border-rose-200 px-3.5 py-2.5 shadow-sm space-y-2">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -296,22 +296,17 @@
             <i data-lucide="printer" class="w-3.5 h-3.5"></i> Batch Print All
           </button>
         </div>
-        <div id="pdf-batch-pills" class="flex items-center gap-2 overflow-x-auto pb-1">
-          <!-- Populated by JS -->
-        </div>
+        <div id="pdf-batch-pills" class="flex items-center gap-2 overflow-x-auto pb-1"></div>
       </div>
 
       <!-- Clean A4 Paper Area -->
       <div class="flex-1 flex items-start justify-center bg-slate-200/60 rounded-2xl p-4 sm:p-6 overflow-auto min-h-[520px]">
-        <div id="a4-canvas" class="a4-sheet p-4 sm:p-6">
-          <!-- Rendered by JS -->
-        </div>
+        <div id="a4-canvas" class="a4-sheet p-4 sm:p-6"></div>
       </div>
     </section>
 
     <!-- Right Controls Panel -->
     <aside class="lg:col-span-3 bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-col gap-4 max-h-[calc(100vh-100px)] overflow-y-auto">
-      <!-- Print Mode (B&W vs Color) + Live Bill -->
       <div>
         <label class="block text-xs font-bold text-royal-900 mb-1.5 flex items-center gap-1.5">
           <i data-lucide="palette" class="w-3.5 h-3.5 text-royal-600"></i>
@@ -337,7 +332,6 @@
         </button>
       </div>
 
-      <!-- A4 Layout Selector -->
       <div>
         <label class="block text-xs font-bold text-royal-900 mb-1.5 flex items-center gap-1.5">
           <i data-lucide="layout-grid" class="w-3.5 h-3.5 text-royal-600"></i>
@@ -354,7 +348,6 @@
         </div>
       </div>
 
-      <!-- Scan Filters -->
       <div>
         <label class="block text-xs font-bold text-royal-900 mb-1.5 flex items-center gap-1.5">
           <i data-lucide="sliders" class="w-3.5 h-3.5 text-royal-600"></i>
@@ -368,7 +361,6 @@
         </div>
       </div>
 
-      <!-- VLE Live Image/PDF Adjustments -->
       <div class="space-y-2.5 pt-2 border-t border-slate-100">
         <label class="block text-xs font-bold text-royal-900 flex items-center gap-1.5">
           <i data-lucide="wand-2" class="w-3.5 h-3.5 text-royal-600"></i>
@@ -397,7 +389,6 @@
         </div>
       </div>
 
-      <!-- Print Action -->
       <button type="button" onclick="printA4Now()" class="w-full py-3 rounded-xl bg-gradient-to-r from-royal-600 to-indigo-600 hover:from-royal-700 hover:to-indigo-700 text-white text-xs font-extrabold flex items-center justify-center gap-2 shadow-md transition">
         <i data-lucide="printer" class="w-4 h-4"></i>
         Print A4 Now
@@ -408,14 +399,12 @@
   <!-- ==================== VIEW 2: CUSTOMER UPLOAD (QR MOBILE) ==================== -->
   <main id="view-customer" class="hidden no-print flex-1 max-w-lg w-full mx-auto px-4 py-6">
     <div class="bg-white rounded-3xl shadow-xl border border-slate-200 overflow-hidden">
-      <!-- Mobile Header -->
       <div class="bg-gradient-to-r from-royal-700 via-royal-600 to-indigo-600 p-5 text-white text-center">
         <p class="text-[11px] font-bold uppercase tracking-widest text-royal-100">Scan to Print • Quick Upload</p>
         <h2 class="text-xl font-extrabold mt-0.5">प्रिंटसाठी फाइल पाठवा</h2>
       </div>
 
       <div class="p-5 sm:p-6 space-y-5">
-        <!-- Active Center Badge -->
         <div class="flex items-center justify-between px-3.5 py-2.5 rounded-2xl bg-royal-50 border border-royal-100 text-xs">
           <span class="font-bold text-royal-900 flex items-center gap-1.5 truncate">
             <i data-lucide="store" class="w-4 h-4 text-royal-600 shrink-0"></i>
@@ -424,13 +413,11 @@
           <span id="cust-center-code-display" class="font-mono font-extrabold text-[10px] px-2 py-0.5 rounded-full bg-royal-700 text-white shrink-0">VLE-LOTUS01</span>
         </div>
 
-        <!-- Customer Name (Optional) -->
         <div>
           <label for="cust-name" class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-1.5">तुमचे नाव (पर्यायी)</label>
           <input id="cust-name" type="text" placeholder="उदा. राहुल पाटील" class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-300 bg-white text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-royal-500" />
         </div>
 
-        <!-- 6 Category Cards -->
         <div>
           <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2">फाइल प्रकार निवडा</label>
           <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
@@ -455,7 +442,6 @@
           </div>
         </div>
 
-        <!-- File Input Dropzone -->
         <div class="border-2 border-dashed border-royal-300 bg-royal-50/40 rounded-2xl p-4 text-center space-y-2">
           <input id="cust-file-input" type="file" multiple accept="image/*" onchange="handleMultiFileSelect(event)" class="hidden" />
           <label for="cust-file-input" class="cursor-pointer flex flex-col items-center gap-1.5">
@@ -467,7 +453,6 @@
           </label>
         </div>
 
-        <!-- Customer PDF Page Selection & Removal Box -->
         <div id="cust-pdf-pages-box" class="hidden p-3.5 rounded-2xl bg-rose-50 border border-rose-200 space-y-2.5">
           <div class="flex items-center justify-between">
             <span class="text-xs font-extrabold text-rose-900 flex items-center gap-1.5">
@@ -481,12 +466,9 @@
             <button type="button" onclick="selectAllCustomerPages()" class="px-2.5 py-2 rounded-xl bg-white border border-rose-300 text-rose-800 text-[11px] font-extrabold hover:bg-rose-100 transition whitespace-nowrap">All</button>
             <button type="button" onclick="selectFirstCustomerPage()" class="px-2.5 py-2 rounded-xl bg-white border border-rose-300 text-rose-800 text-[11px] font-extrabold hover:bg-rose-100 transition whitespace-nowrap">फक्त 1</button>
           </div>
-          <div id="cust-page-chips" class="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto pt-0.5">
-            <!-- Populated by JS -->
-          </div>
+          <div id="cust-page-chips" class="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto pt-0.5"></div>
         </div>
 
-        <!-- Pages Per Sheet Dropdown (For PDF / Multi-page saving) -->
         <div id="cust-pages-per-sheet-box" class="p-3 rounded-2xl bg-indigo-50 border border-indigo-200 flex items-center justify-between gap-3">
           <div>
             <label for="cust-pps-select" class="text-xs font-extrabold text-indigo-900 flex items-center gap-1.5">
@@ -505,7 +487,6 @@
           </select>
         </div>
 
-        <!-- Customer Print Mode (Black & White vs Color) -->
         <div>
           <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2">प्रिंट प्रकार निवडा (B&W / Color)</label>
           <div class="grid grid-cols-2 gap-2.5">
@@ -520,7 +501,6 @@
           </div>
         </div>
 
-        <!-- Customer Live Print Preview -->
         <div id="cust-preview-box" class="hidden p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
           <div class="flex items-center justify-between">
             <span class="text-xs font-extrabold text-slate-700 flex items-center gap-1.5">
@@ -529,12 +509,9 @@
             </span>
             <span id="cust-preview-count" class="text-[10px] font-extrabold text-royal-700 bg-royal-100 px-2 py-0.5 rounded-full">0 file(s)</span>
           </div>
-          <div id="cust-preview-grid" class="grid grid-cols-2 gap-2 max-h-56 overflow-y-auto">
-            <!-- Populated by JS -->
-          </div>
+          <div id="cust-preview-grid" class="grid grid-cols-2 gap-2 max-h-56 overflow-y-auto"></div>
         </div>
 
-        <!-- Customer Live Bill & Direct UPI Pay Button -->
         <div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 space-y-2">
           <div class="flex items-center justify-between text-xs font-extrabold text-emerald-900">
             <span>एकूण प्रिंट बिल:</span>
@@ -546,14 +523,12 @@
           </a>
         </div>
 
-        <!-- Submit Button -->
         <button id="cust-submit-btn" type="button" onclick="submitCustomerJob()" class="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 disabled:cursor-not-allowed text-white text-sm font-extrabold flex items-center justify-center gap-2 shadow-lg transition">
           <i data-lucide="send" class="w-4 h-4"></i>
           <span id="cust-submit-btn-text">प्रिंटसाठी पाठवा (Send to Shop PC)</span>
         </button>
       </div>
 
-      <!-- Success Confirmation Screen (Standalone Customer Mode) -->
       <div id="cust-success-screen" class="hidden p-8 text-center space-y-4">
         <div class="w-16 h-16 mx-auto rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center">
           <i data-lucide="check-circle-2" class="w-9 h-9"></i>
@@ -600,8 +575,6 @@
   <!-- ==================== VIEW 4: VLE MITRA SETUP & RATES ==================== -->
   <main id="view-agent" class="hidden no-print flex-1 max-w-4xl w-full mx-auto px-4 py-8">
     <div class="bg-white rounded-3xl border border-slate-200 shadow-lg p-6 sm:p-8 grid grid-cols-1 md:grid-cols-2 gap-8">
-
-      <!-- Left: Center Profile & Print Rates -->
       <div class="space-y-4">
         <h3 class="text-sm font-extrabold text-royal-900 flex items-center gap-2">
           <i data-lucide="store" class="w-4 h-4 text-royal-600"></i>
@@ -644,15 +617,8 @@
           <i data-lucide="save" class="w-4 h-4"></i>
           Save Center Code & Print Rates
         </button>
-
-        <hr class="border-slate-100 my-2" />
-        <div>
-          <label for="agent-phone" class="block text-xs font-bold text-slate-600 mb-1">Registered WhatsApp / Phone Number</label>
-          <input id="agent-phone" type="text" value="+91 98220 00000" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-royal-500" />
-        </div>
       </div>
 
-      <!-- Right: Windows PC Agent Pairing -->
       <div class="space-y-4">
         <h3 class="text-sm font-extrabold text-royal-900 flex items-center gap-2">
           <i data-lucide="laptop" class="w-4 h-4 text-royal-600"></i>
@@ -674,18 +640,12 @@
           <p class="text-xs font-extrabold text-royal-900">Ready for VLE Mitra Integration</p>
           <p class="text-[11px] text-slate-600">हा युनिक सेंटर कोड (`centerCode`) आणि प्रिंट रेट्स (`bwRate`, `colorRate`) थेट तुमच्या Firebase Firestore मध्ये सेव्ह करून प्रत्येक VLE साठी वेगळा Print Inbox देता येईल.</p>
         </div>
-        <button type="button" onclick="showToast('Windows Print Agent installer Phase 2 मध्ये जोडला जाईल!', 'info')" class="w-full py-3 rounded-xl bg-royal-600 hover:bg-royal-700 text-white text-xs font-extrabold flex items-center justify-center gap-2 shadow-sm transition">
-          <i data-lucide="download" class="w-4 h-4"></i>
-          Download AutoPrint Agent (.exe)
-        </button>
       </div>
     </div>
   </main>
 
-  <!-- Hidden Print-Only Container -->
   <div id="print-only-area" class="hidden"></div>
 
-  <!-- UPI Payment QR Modal -->
   <div id="upi-modal" class="hidden no-print fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 max-w-sm w-full overflow-hidden text-center">
       <div class="bg-gradient-to-r from-emerald-600 to-teal-600 text-white p-5">
@@ -706,18 +666,13 @@
     </div>
   </div>
 
-  <!-- Toast Container -->
   <div id="toast-container" class="no-print"></div>
 
-  <!-- ==================== APPLICATION SCRIPT ==================== -->
   <script>
-    // Configure PDF.js Worker
     if (window.pdfjsLib) {
       pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
     }
 
-    // ==================== STATE ====================
-    let qrToken = Math.random().toString(36).substring(2, 8).toUpperCase();
     let agentToken = 'LOTUS-' + Math.random().toString(36).substring(2, 8).toUpperCase();
     let centerName = localStorage.getItem('lotus_center_name') || 'Lotus Computer Online Services';
     let centerCode = localStorage.getItem('lotus_center_code') || 'VLE-LOTUS01';
@@ -745,59 +700,9 @@
     let custTotalPdfPages = 0;
     let custSelectedPages = [];
     let custPagesPerSheet = 1;
-    const SAMPLE_ID_FRONT = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
-      `<svg xmlns="http://www.w3.org/2000/svg" width="520" height="328" viewBox="0 0 520 328">
-        <rect width="520" height="328" rx="18" fill="#ffffff" stroke="#e2e8f0" stroke-width="4"/>
-        <rect width="520" height="58" rx="16" fill="#7c3aed"/>
-        <text x="260" y="36" fill="#ffffff" font-family="sans-serif" font-size="22" font-weight="bold" text-anchor="middle">IDENTITY CARD • FRONT</text>
-        <rect x="28" y="84" width="120" height="145" rx="10" fill="#ede9fe" stroke="#c4b5fd" stroke-width="2"/>
-        <circle cx="88" cy="134" r="28" fill="#7c3aed"/>
-        <path d="M48 212 C48 176, 128 176, 128 212" fill="#7c3aed"/>
-        <rect x="172" y="96" width="280" height="18" rx="6" fill="#334155"/>
-        <rect x="172" y="130" width="210" height="14" rx="5" fill="#94a3b8"/>
-        <rect x="172" y="160" width="240" height="14" rx="5" fill="#94a3b8"/>
-        <rect x="172" y="190" width="160" height="14" rx="5" fill="#cbd5e1"/>
-        <text x="260" y="286" fill="#4c1d95" font-family="monospace" font-size="26" font-weight="bold" text-anchor="middle" letter-spacing="4">XXXX XXXX 0000</text>
-      </svg>`
-    );
-
-    const SAMPLE_ID_BACK = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
-      `<svg xmlns="http://www.w3.org/2000/svg" width="520" height="328" viewBox="0 0 520 328">
-        <rect width="520" height="328" rx="18" fill="#ffffff" stroke="#e2e8f0" stroke-width="4"/>
-        <rect width="520" height="58" rx="16" fill="#4c1d95"/>
-        <text x="260" y="36" fill="#ffffff" font-family="sans-serif" font-size="22" font-weight="bold" text-anchor="middle">IDENTITY CARD • BACK</text>
-        <rect x="34" y="88" width="280" height="16" rx="5" fill="#64748b"/>
-        <rect x="34" y="118" width="260" height="14" rx="5" fill="#94a3b8"/>
-        <rect x="34" y="144" width="240" height="14" rx="5" fill="#94a3b8"/>
-        <rect x="34" y="170" width="190" height="14" rx="5" fill="#cbd5e1"/>
-        <rect x="355" y="92" width="130" height="130" rx="10" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="2"/>
-        <text x="420" y="162" fill="#475569" font-family="monospace" font-size="18" font-weight="bold" text-anchor="middle">QR CODE</text>
-        <text x="260" y="286" fill="#4c1d95" font-family="monospace" font-size="26" font-weight="bold" text-anchor="middle" letter-spacing="4">XXXX XXXX 0000</text>
-      </svg>`
-    );
-
-    const SAMPLE_DOC_IMG = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
-      `<svg xmlns="http://www.w3.org/2000/svg" width="520" height="720" viewBox="0 0 520 720">
-        <rect width="520" height="720" fill="#ffffff" stroke="#e2e8f0" stroke-width="3"/>
-        <text x="260" y="70" fill="#1e293b" font-family="sans-serif" font-size="26" font-weight="bold" text-anchor="middle">अर्ज / APPLICATION FORM</text>
-        <line x1="60" y1="95" x2="460" y2="95" stroke="#7c3aed" stroke-width="3"/>
-        <rect x="60" y="130" width="400" height="14" rx="4" fill="#cbd5e1"/>
-        <rect x="60" y="162" width="360" height="14" rx="4" fill="#cbd5e1"/>
-        <rect x="60" y="194" width="390" height="14" rx="4" fill="#cbd5e1"/>
-        <rect x="60" y="250" width="400" height="14" rx="4" fill="#e2e8f0"/>
-        <rect x="60" y="282" width="340" height="14" rx="4" fill="#e2e8f0"/>
-        <rect x="60" y="314" width="380" height="14" rx="4" fill="#e2e8f0"/>
-        <circle cx="120" cy="560" r="46" fill="none" stroke="#7c3aed" stroke-width="3" stroke-dasharray="6,4"/>
-        <text x="120" y="566" fill="#7c3aed" font-family="sans-serif" font-size="14" font-weight="bold" text-anchor="middle">STAMP</text>
-        <line x1="310" y1="590" x2="460" y2="590" stroke="#334155" stroke-width="2"/>
-        <text x="385" y="616" fill="#334155" font-family="sans-serif" font-size="14" font-weight="bold" text-anchor="middle">Signature</text>
-      </svg>`
-    );
-
     let jobs = [];
     let activeJobId = null;
 
-    // ==================== UTILITIES ====================
     function formatBytes(bytes) {
       if (!bytes || bytes === 0) return '0 KB';
       const k = 1024;
@@ -847,7 +752,6 @@
       }, 3200);
     }
 
-    // ==================== NAVIGATION ====================
     function switchTab(tab) {
       currentTab = tab;
       ['admin', 'customer', 'qr', 'agent'].forEach(t => {
@@ -855,14 +759,11 @@
         if (viewEl) viewEl.classList.toggle('hidden', t !== tab);
         const btn = document.getElementById(`tab-${t}`);
         if (btn) {
-          if (t === tab) {
-            btn.className = 'tab-btn px-3 py-1.5 rounded-lg text-xs font-extrabold flex items-center gap-1.5 whitespace-nowrap transition bg-white text-royal-800 shadow-sm';
-          } else {
-            btn.className = 'tab-btn px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 whitespace-nowrap transition text-slate-600 hover:text-royal-700';
-          }
+          btn.className = t === tab
+            ? 'tab-btn px-3 py-1.5 rounded-lg text-xs font-extrabold flex items-center gap-1.5 whitespace-nowrap transition bg-white text-royal-800 shadow-sm'
+            : 'tab-btn px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 whitespace-nowrap transition text-slate-600 hover:text-royal-700';
         }
       });
-
       if (tab === 'qr') renderQrCode();
       if (tab === 'agent') {
         document.getElementById('agent-token-input').value = agentToken;
@@ -877,15 +778,12 @@
       lucide.createIcons();
     }
 
-    // ==================== INBOX & JOBS ====================
     function setInboxFilter(filter) {
       inboxFilter = filter;
       document.querySelectorAll('.inbox-filter-btn').forEach(btn => {
-        if (btn.dataset.filter === filter) {
-          btn.className = 'inbox-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-royal-600 text-white';
-        } else {
-          btn.className = 'inbox-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200';
-        }
+        btn.className = btn.dataset.filter === filter
+          ? 'inbox-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-royal-600 text-white'
+          : 'inbox-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200';
       });
       renderInbox();
     }
@@ -897,7 +795,7 @@
 
       const filtered = inboxFilter === 'all' ? jobs : jobs.filter(j => j.type === inboxFilter);
       if (!filtered.length) {
-        list.innerHTML = `<div class="text-center py-8 text-xs font-medium text-slate-400">या कॅटेगरीमध्ये कोणताही जॉब नाही.</div>`;
+        list.innerHTML = `<div class="text-center py-8 text-xs font-medium text-slate-400">सध्या इनबॉक्स रिकामा आहे.</div>`;
         return;
       }
 
@@ -951,8 +849,6 @@
         adminPrintMode = job.printMode || 'bw';
         activeFilter = adminPrintMode === 'bw' ? 'bw' : 'original';
         activeLayout = job.type === 'id' ? 'front-back' : 'full';
-        const copiesEl = document.getElementById('copies-input');
-        if (copiesEl) copiesEl.value = job.copies || 1;
       }
       renderInbox();
       renderControlStates();
@@ -963,20 +859,16 @@
       const target = jobs.find(j => j.id === id);
       if (target && target.cloudDocId && window.__fbReady && window.__fbUser && window.__fbDb) {
         const { doc, deleteDoc } = window.__fbFns;
-        deleteDoc(doc(window.__fbDb, 'artifacts', window.__fbAppId, 'public', 'data', 'print_jobs', target.cloudDocId))
-          .catch(err => console.error('Cloud delete error:', err));
+        deleteDoc(doc(window.__fbDb, 'artifacts', window.__fbAppId, 'public', 'data', 'print_jobs', target.cloudDocId)).catch(() => {});
       }
       jobs = jobs.filter(j => j.id !== id);
-      if (activeJobId === id) {
-        activeJobId = jobs.length ? jobs[0].id : null;
-      }
+      if (activeJobId === id) activeJobId = jobs.length ? jobs[0].id : null;
       renderInbox();
       renderControlStates();
       renderA4Canvas();
       showToast('जॉब इनबॉक्समधून काढला आहे.', 'info');
     }
 
-    // ==================== REAL-TIME CLOUD INBOX SYNC ====================
     let unsubCloudInbox = null;
     let restPollTimer = null;
 
@@ -1025,9 +917,7 @@
         const hasNew = cloudJobs.some(j => j.cloudDocId && !prevIds.has(j.cloudDocId));
         if (cloudJobs.length > 0 || prevIds.size > 0) {
           jobs = cloudJobs;
-          if (!jobs.some(j => j.id === activeJobId)) {
-            activeJobId = jobs.length ? jobs[0].id : null;
-          }
+          if (!jobs.some(j => j.id === activeJobId)) activeJobId = jobs.length ? jobs[0].id : null;
           renderInbox();
           renderControlStates();
           renderA4Canvas();
@@ -1055,26 +945,16 @@
         snapshot.forEach((docSnap) => {
           const data = docSnap.data();
           if (!data) return;
-          // Filter by centerCode & ignore expired (> 60m) jobs
           if (data.centerCode && centerCode && data.centerCode !== centerCode) return;
           if (data.expiresAt && data.expiresAt < now) return;
-          cloudJobs.push({
-            ...data,
-            cloudDocId: docSnap.id,
-            files: Array.isArray(data.files) ? data.files : []
-          });
+          cloudJobs.push({ ...data, cloudDocId: docSnap.id, files: Array.isArray(data.files) ? data.files : [] });
         });
         cloudJobs.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-
-        // Play chime if a brand new job arrived
         const hasNew = cloudJobs.some(j => j.cloudDocId && !prevIds.has(j.cloudDocId));
         cloudJobs.forEach(j => prevIds.add(j.cloudDocId));
-
         if (cloudJobs.length > 0) {
           jobs = cloudJobs;
-          if (!jobs.some(j => j.id === activeJobId)) {
-            activeJobId = jobs[0].id;
-          }
+          if (!jobs.some(j => j.id === activeJobId)) activeJobId = jobs[0].id;
           renderInbox();
           renderControlStates();
           renderA4Canvas();
@@ -1083,18 +963,15 @@
             showToast('नवीन प्रिंट जॉब इनबॉक्समध्ये आला आहे!', 'success');
           }
         }
-      }, (err) => {
-        console.error('Realtime inbox listener error:', err);
       });
     };
 
-    // Helper: compress image or read small file as Data URL for cloud transfer
     async function fileToCloudDataUrl(fileObj) {
       if (!fileObj || !fileObj.url) return '';
       if (fileObj.url.startsWith('data:')) return fileObj.url;
       try {
         const lower = (fileObj.name || '').toLowerCase();
-        const isImg = lower.endsWith('.jpg') || lower.endsWith('.jpeg') || lower.endsWith('.png') || lower.endsWith('.webp');
+        const isImg = /\.(jpg|jpeg|png|webp)$/i.test(lower);
         if (isImg) {
           return await new Promise((resolve) => {
             const img = new Image();
@@ -1113,7 +990,7 @@
         }
         const resp = await fetch(fileObj.url);
         const blob = await resp.blob();
-        if (blob.size > 650 * 1024) return ''; // Skip oversized raw binary in doc
+        if (blob.size > 650 * 1024) return '';
         return await new Promise((resolve) => {
           const reader = new FileReader();
           reader.onloadend = () => resolve(reader.result || '');
@@ -1126,13 +1003,7 @@
     }
 
     function getFilterClass() {
-      const map = {
-        original: 'filter-original',
-        bw: 'filter-bw',
-        color: 'filter-color',
-        crisp: 'filter-crisp'
-      };
-      return map[activeFilter] || 'filter-original';
+      return { original: 'filter-original', bw: 'filter-bw', color: 'filter-color', crisp: 'filter-crisp' }[activeFilter] || 'filter-original';
     }
 
     async function renderPdfToCanvas(url, canvasEl) {
@@ -1145,23 +1016,32 @@
         canvasEl.width = viewport.width;
         canvasEl.height = viewport.height;
         await page.render({ canvasContext: ctx, viewport }).promise;
-      } catch (err) {
-        console.error('PDF render error:', err);
-      }
+      } catch (err) {}
     }
 
-    function selectPdfPreview(index) {
-      activePdfIndex = index;
+    function selectPdfPreview(index) { activePdfIndex = index; renderA4Canvas(); }
+    function rotateImage(deg = 90) { imageRotation = (imageRotation + deg + 360) % 360; renderA4Canvas(); }
+    function toggleFlipH() { imageFlipH = !imageFlipH; renderA4Canvas(); }
+
+    function setAdminPrintMode(mode) {
+      adminPrintMode = mode;
+      const job = jobs.find(j => j.id === activeJobId);
+      if (job) job.printMode = mode;
+      activeFilter = mode === 'bw' ? 'bw' : 'original';
+      renderInbox();
+      renderControlStates();
       renderA4Canvas();
     }
 
-    function rotateImage(deg = 90) {
-      imageRotation = (imageRotation + deg + 360) % 360;
+    function setLayout(layout) {
+      activeLayout = layout;
+      renderControlStates();
       renderA4Canvas();
     }
 
-    function toggleFlipH() {
-      imageFlipH = !imageFlipH;
+    function setFilter(filter) {
+      activeFilter = filter;
+      renderControlStates();
       renderA4Canvas();
     }
 
@@ -1169,38 +1049,16 @@
       const s = document.getElementById('adj-scale');
       const b = document.getElementById('adj-bright');
       const c = document.getElementById('adj-contrast');
-      if (s) {
-        imageScale = parseInt(s.value, 10) || 100;
-        const lbl = document.getElementById('adj-scale-val');
-        if (lbl) lbl.textContent = `${imageScale}%`;
-      }
-      if (b) {
-        imageBrightness = parseInt(b.value, 10) || 100;
-        const lbl = document.getElementById('adj-bright-val');
-        if (lbl) lbl.textContent = `${imageBrightness}%`;
-      }
-      if (c) {
-        imageContrast = parseInt(c.value, 10) || 100;
-        const lbl = document.getElementById('adj-contrast-val');
-        if (lbl) lbl.textContent = `${imageContrast}%`;
-      }
+      if (s) { imageScale = parseInt(s.value, 10) || 100; document.getElementById('adj-scale-val').textContent = `${imageScale}%`; }
+      if (b) { imageBrightness = parseInt(b.value, 10) || 100; document.getElementById('adj-bright-val').textContent = `${imageBrightness}%`; }
+      if (c) { imageContrast = parseInt(c.value, 10) || 100; document.getElementById('adj-contrast-val').textContent = `${imageContrast}%`; }
       renderA4Canvas();
     }
 
     function resetAdjustments() {
-      imageRotation = 0;
-      imageFlipH = false;
-      imageScale = 100;
-      imageBrightness = 100;
-      imageContrast = 100;
-      ['adj-scale', 'adj-bright', 'adj-contrast'].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.value = 100;
-      });
-      ['adj-scale-val', 'adj-bright-val', 'adj-contrast-val'].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.textContent = '100%';
-      });
+      imageRotation = 0; imageFlipH = false; imageScale = 100; imageBrightness = 100; imageContrast = 100;
+      ['adj-scale', 'adj-bright', 'adj-contrast'].forEach(id => { const el = document.getElementById(id); if (el) el.value = 100; });
+      ['adj-scale-val', 'adj-bright-val', 'adj-contrast-val'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = '100%'; });
       activeFilter = adminPrintMode === 'bw' ? 'bw' : 'original';
       const job = jobs.find(j => j.id === activeJobId);
       activeLayout = job && job.type === 'id' ? 'front-back' : 'full';
@@ -1224,41 +1082,19 @@
       updateBillAndRateDisplays();
     }
 
-    // ==================== CUSTOMER FILE SELECTION & LIVE PREVIEW ====================
     async function handleMultiFileSelect(event) {
       const files = Array.from(event.target.files || []);
       if (!files.length) return;
-
-      stagedFiles = files.map(file => ({
-        name: file.name,
-        size: file.size,
-        type: file.type,
-        url: URL.createObjectURL(file)
-      }));
-
+      stagedFiles = files.map(file => ({ name: file.name, size: file.size, type: file.type, url: URL.createObjectURL(file) }));
       const labelEl = document.getElementById('selected-files-label');
-      if (labelEl) {
-        const names = stagedFiles.map(f => f.name).join(', ');
-        labelEl.textContent = `${stagedFiles.length} फाइल निवडल्या: ${names}`;
-      }
+      if (labelEl) labelEl.textContent = `${stagedFiles.length} फाइल निवडल्या: ${stagedFiles.map(f => f.name).join(', ')}`;
 
-      // Count pages accurately for PDFs + images combined
-      let totalPdfPages = 0;
-      let nonPdfCount = 0;
+      let totalPdfPages = 0; let nonPdfCount = 0;
       for (const f of stagedFiles) {
         if (f.name.toLowerCase().endsWith('.pdf') && window.pdfjsLib) {
-          try {
-            const pdf = await pdfjsLib.getDocument(f.url).promise;
-            totalPdfPages += pdf.numPages;
-          } catch (err) {
-            console.error('PDF page count error:', err);
-            totalPdfPages += 1;
-          }
-        } else {
-          nonPdfCount += 1;
-        }
+          try { const pdf = await pdfjsLib.getDocument(f.url).promise; totalPdfPages += pdf.numPages; } catch (err) { totalPdfPages += 1; }
+        } else { nonPdfCount += 1; }
       }
-
       const pdfBox = document.getElementById('cust-pdf-pages-box');
       if (totalPdfPages > 0) {
         custTotalPdfPages = totalPdfPages + nonPdfCount;
@@ -1266,11 +1102,9 @@
         if (pdfBox) pdfBox.classList.remove('hidden');
         renderCustomerPageChips();
       } else {
-        custTotalPdfPages = 0;
-        custSelectedPages = [];
+        custTotalPdfPages = 0; custSelectedPages = [];
         if (pdfBox) pdfBox.classList.add('hidden');
       }
-
       renderCustomerPreview();
       updateBillAndRateDisplays();
     }
@@ -1280,82 +1114,37 @@
       const grid = document.getElementById('cust-preview-grid');
       const countEl = document.getElementById('cust-preview-count');
       if (!box || !grid) return;
-
-      if (!stagedFiles.length) {
-        box.classList.add('hidden');
-        grid.innerHTML = '';
-        if (countEl) countEl.textContent = '0 file(s)';
-        return;
-      }
-
+      if (!stagedFiles.length) { box.classList.add('hidden'); grid.innerHTML = ''; if (countEl) countEl.textContent = '0 file(s)'; return; }
       box.classList.remove('hidden');
       if (countEl) countEl.textContent = `${stagedFiles.length} file(s)`;
-
       grid.innerHTML = stagedFiles.map((f, idx) => {
         const lower = (f.name || '').toLowerCase();
-        const isImg = /\.(jpg|jpeg|png|webp|gif)$/i.test(lower);
-        const isPdf = lower.endsWith('.pdf');
-        if (isImg) {
-          return `
-            <div class="bg-white border border-slate-200 rounded-xl p-1.5 flex flex-col items-center justify-center gap-1 shadow-sm">
-              <div class="w-full h-28 flex items-center justify-center overflow-hidden rounded-lg bg-slate-50">
-                <img src="${f.url}" class="max-w-full max-h-full object-contain mx-auto my-auto" alt="${f.name}" />
-              </div>
-              <p class="text-[10px] font-bold text-slate-600 truncate w-full text-center">${f.name}</p>
-            </div>
-          `;
+        if (/\.(jpg|jpeg|png|webp|gif)$/i.test(lower)) {
+          return `<div class="bg-white border border-slate-200 rounded-xl p-1.5 flex flex-col items-center justify-center gap-1 shadow-sm"><div class="w-full h-28 flex items-center justify-center overflow-hidden rounded-lg bg-slate-50"><img src="${f.url}" class="max-w-full max-h-full object-contain mx-auto my-auto" /></div><p class="text-[10px] font-bold text-slate-600 truncate w-full text-center">${f.name}</p></div>`;
         }
-        if (isPdf) {
-          return `
-            <div class="bg-white border border-rose-200 rounded-xl p-1.5 flex flex-col items-center justify-center gap-1 shadow-sm">
-              <div class="w-full h-28 flex items-center justify-center overflow-hidden rounded-lg bg-rose-50">
-                <canvas id="cust-pdf-thumb-${idx}" class="max-w-full max-h-full object-contain mx-auto my-auto"></canvas>
-              </div>
-              <p class="text-[10px] font-bold text-rose-700 truncate w-full text-center">${f.name}</p>
-            </div>
-          `;
+        if (lower.endsWith('.pdf')) {
+          return `<div class="bg-white border border-rose-200 rounded-xl p-1.5 flex flex-col items-center justify-center gap-1 shadow-sm"><div class="w-full h-28 flex items-center justify-center overflow-hidden rounded-lg bg-rose-50"><canvas id="cust-pdf-thumb-${idx}" class="max-w-full max-h-full object-contain mx-auto my-auto"></canvas></div><p class="text-[10px] font-bold text-rose-700 truncate w-full text-center">${f.name}</p></div>`;
         }
-        return `
-          <div class="bg-white border border-slate-200 rounded-xl p-3 flex flex-col items-center justify-center gap-1.5 shadow-sm text-center">
-            <i data-lucide="file-text" class="w-7 h-7 text-royal-600"></i>
-            <p class="text-[10px] font-bold text-slate-700 truncate w-full">${f.name}</p>
-            <p class="text-[9px] font-semibold text-slate-400">${formatBytes(f.size)}</p>
-          </div>
-        `;
+        return `<div class="bg-white border border-slate-200 rounded-xl p-3 flex flex-col items-center justify-center gap-1.5 shadow-sm text-center"><i data-lucide="file-text" class="w-7 h-7 text-royal-600"></i><p class="text-[10px] font-bold text-slate-700 truncate w-full">${f.name}</p><p class="text-[9px] font-semibold text-slate-400">${formatBytes(f.size)}</p></div>`;
       }).join('');
-
       lucide.createIcons();
-
-      stagedFiles.forEach((f, idx) => {
-        if (f.name.toLowerCase().endsWith('.pdf')) {
-          const thumbCanvas = document.getElementById(`cust-pdf-thumb-${idx}`);
-          if (thumbCanvas && typeof renderPdfToCanvas === 'function') {
-            renderPdfToCanvas(f.url, thumbCanvas);
-          }
-        }
-      });
+      stagedFiles.forEach((f, idx) => { if (f.name.toLowerCase().endsWith('.pdf')) renderPdfToCanvas(f.url, document.getElementById(`cust-pdf-thumb-${idx}`)); });
     }
 
-    // ==================== VLE SETTINGS (REAL-TIME) ====================
     function saveVleSettings() {
       const nameVal = document.getElementById('center-name-input')?.value.trim();
       const bwVal = parseFloat(document.getElementById('rate-bw-input')?.value);
       const colorVal = parseFloat(document.getElementById('rate-color-input')?.value);
       const upiVal = document.getElementById('vle-upi-input')?.value.trim();
       const payeeVal = document.getElementById('vle-payee-input')?.value.trim();
-
-      if (nameVal) {
-        centerName = nameVal;
-        localStorage.setItem('lotus_center_name', centerName);
-      }
+      if (nameVal) { centerName = nameVal; localStorage.setItem('lotus_center_name', centerName); }
       if (!isNaN(bwVal) && bwVal > 0) bwRate = bwVal;
       if (!isNaN(colorVal) && colorVal > 0) colorRate = colorVal;
       if (upiVal) vleUpiId = upiVal;
       if (payeeVal) vlePayeeName = payeeVal;
-
       updateBillAndRateDisplays();
       if (currentTab === 'qr') renderQrCode();
-      showToast('सेंटर सेटिंग्ज व रेट्स रिअल-टाइममध्ये अपडेट झाले आहेत!', 'success');
+      showToast('सेंटर सेटिंग्ज व रेट्स अपडेट झाले आहेत!', 'success');
     }
 
     function regenerateCenterCode() {
@@ -1379,21 +1168,11 @@
       const linkEl = document.getElementById('qr-share-link');
       if (!linkEl) return;
       linkEl.select();
-      try {
-        document.execCommand('copy');
-        showToast('QR लिंक कॉपी झाली!', 'success');
-      } catch (e) {
-        showToast('लिंक कॉपी करता आली नाही.', 'error');
-      }
+      try { document.execCommand('copy'); showToast('QR लिंक कॉपी झाली!', 'success'); } catch (e) {}
     }
 
-    function closeUpiPayModal() {
-      document.getElementById('upi-modal')?.classList.add('hidden');
-    }
-
-    function handleUpiDirectClick(event) {
-      // Allow mobile UPI deep link to open directly
-    }
+    function closeUpiPayModal() { document.getElementById('upi-modal')?.classList.add('hidden'); }
+    function handleUpiDirectClick() {}
 
     function renderA4Canvas() {
       const canvas = document.getElementById('a4-canvas');
@@ -1402,7 +1181,6 @@
       const pdfTitle = document.getElementById('pdf-batch-title');
       const pdfPills = document.getElementById('pdf-batch-pills');
       if (!canvas) return;
-
       const job = jobs.find(j => j.id === activeJobId);
       if (!job) {
         if (label) label.textContent = 'कोणताही जॉब निवडलेला नाही';
@@ -1410,10 +1188,9 @@
         canvas.innerHTML = `<div class="text-center text-slate-400 text-sm font-bold">इनबॉक्समधून प्रिंट जॉब निवडा</div>`;
         return;
       }
-
       if (label) label.textContent = `#${job.id} • ${job.customer} (${job.printMode === 'color' ? 'Color' : 'B&W'})`;
       const filterClass = getFilterClass();
-      const baseFilter = activeFilter === 'bw' ? 'grayscale(100%) ' : activeFilter === 'crisp' ? 'grayscale(100%) ' : activeFilter === 'color' ? 'saturate(1.25) ' : '';
+      const baseFilter = activeFilter === 'bw' || activeFilter === 'crisp' ? 'grayscale(100%) ' : activeFilter === 'color' ? 'saturate(1.25) ' : '';
       const filterInline = `filter: ${baseFilter}brightness(${imageBrightness}%) contrast(${imageContrast}%);`;
       const flipVal = imageFlipH ? -1 : 1;
       const rotStyle = `transform: rotate(${imageRotation}deg) scale(${flipVal * (imageScale / 100)}, ${imageScale / 100}); transition: transform 0.2s ease; transform-origin: center center; ${filterInline}`;
@@ -1421,148 +1198,53 @@
       if (job.type === 'pdf') {
         if (pdfToolbar) pdfToolbar.classList.remove('hidden');
         if (pdfTitle) pdfTitle.textContent = `Batch PDF Print Job (${job.files.length} files)`;
-        if (pdfPills) {
-          pdfPills.innerHTML = job.files.map((f, idx) => `
-            <button type="button" onclick="selectPdfPreview(${idx})" class="px-3 py-1.5 rounded-xl border text-[11px] font-bold whitespace-nowrap transition ${idx === activePdfIndex ? 'border-rose-600 bg-rose-600 text-white' : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-rose-300'}">
-              ${f.name}
-            </button>
-          `).join('');
-        }
+        if (pdfPills) pdfPills.innerHTML = job.files.map((f, idx) => `<button type="button" onclick="selectPdfPreview(${idx})" class="px-3 py-1.5 rounded-xl border text-[11px] font-bold whitespace-nowrap transition ${idx === activePdfIndex ? 'border-rose-600 bg-rose-600 text-white' : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-rose-300'}">${f.name}</button>`).join('');
         const activeFile = job.files[activePdfIndex] || job.files[0];
-        if (activeFile && activeFile.url) {
-          canvas.innerHTML = `
-            <div class="w-full h-full flex items-center justify-center overflow-hidden">
-              <canvas id="a4-pdf-canvas" class="max-w-full max-h-full object-contain mx-auto my-auto ${filterClass}" style="${rotStyle}"></canvas>
-            </div>
-          `;
-          renderPdfToCanvas(activeFile.url, document.getElementById('a4-pdf-canvas'));
-        } else {
-          canvas.innerHTML = `
-            <div class="text-center p-8 space-y-2">
-              <div class="w-16 h-16 mx-auto rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center">
-                <i data-lucide="file-text" class="w-8 h-8"></i>
-              </div>
-              <p class="text-sm font-extrabold text-slate-800">${activeFile ? activeFile.name : 'PDF Document'}</p>
-              <p class="text-xs text-slate-500">डेमो PDF — खरी PDF अपलोड केल्यावर इथे लाइव्ह प्रिव्ह्यू दिसेल.</p>
-            </div>
-          `;
-          lucide.createIcons();
-        }
+        canvas.innerHTML = activeFile && activeFile.url
+          ? `<div class="w-full h-full flex items-center justify-center overflow-hidden"><canvas id="a4-pdf-canvas" class="max-w-full max-h-full object-contain mx-auto my-auto ${filterClass}" style="${rotStyle}"></canvas></div>`
+          : `<div class="text-center p-8 space-y-2"><p class="text-sm font-extrabold text-slate-800">${activeFile ? activeFile.name : 'PDF Document'}</p></div>`;
+        if (activeFile && activeFile.url) renderPdfToCanvas(activeFile.url, document.getElementById('a4-pdf-canvas'));
         return;
       }
-
       if (pdfToolbar) pdfToolbar.classList.add('hidden');
-
-      if (job.type === 'word') {
-        const wFile = job.files[0];
-        canvas.innerHTML = `
-          <div class="text-center p-8 space-y-3 max-w-sm">
-            <div class="w-16 h-16 mx-auto rounded-2xl bg-blue-100 text-blue-600 flex items-center justify-center">
-              <i data-lucide="file-type" class="w-8 h-8"></i>
-            </div>
-            <p class="text-base font-extrabold text-slate-800">${wFile ? wFile.name : 'Word Document'}</p>
-            <p class="text-xs text-slate-500">${wFile ? formatBytes(wFile.size) : ''} • Word File Ready to Print</p>
-          </div>
-        `;
-        lucide.createIcons();
-        return;
-      }
-
-      const frontSrc = job.files[0]?.url || SAMPLE_ID_FRONT;
-      const backSrc = job.files[1]?.url || SAMPLE_ID_BACK;
-
+      const frontSrc = job.files[0]?.url || '';
+      const backSrc = job.files[1]?.url || frontSrc;
       if (activeLayout === 'front-back') {
-        canvas.innerHTML = `
-          <div class="w-full h-full flex flex-col items-center justify-center gap-6 p-4">
-            <div class="id-card-box w-[72%] p-1.5 shadow-sm"><img src="${frontSrc}" class="w-full h-full object-contain ${filterClass}" style="${rotStyle}" /></div>
-            <div class="id-card-box w-[72%] p-1.5 shadow-sm"><img src="${backSrc}" class="w-full h-full object-contain ${filterClass}" style="${rotStyle}" /></div>
-          </div>
-        `;
+        canvas.innerHTML = `<div class="w-full h-full flex flex-col items-center justify-center gap-6 p-4"><div class="id-card-box w-[72%] p-1.5 shadow-sm"><img src="${frontSrc}" class="w-full h-full object-contain ${filterClass}" style="${rotStyle}" /></div><div class="id-card-box w-[72%] p-1.5 shadow-sm"><img src="${backSrc}" class="w-full h-full object-contain ${filterClass}" style="${rotStyle}" /></div></div>`;
       } else if (activeLayout === '2-side') {
-        canvas.innerHTML = `
-          <div class="w-full h-full flex items-center justify-center gap-3 p-4">
-            <div class="id-card-box w-1/2 p-1 shadow-sm"><img src="${frontSrc}" class="w-full h-full object-contain ${filterClass}" style="${rotStyle}" /></div>
-            <div class="id-card-box w-1/2 p-1 shadow-sm"><img src="${backSrc}" class="w-full h-full object-contain ${filterClass}" style="${rotStyle}" /></div>
-          </div>
-        `;
+        canvas.innerHTML = `<div class="w-full h-full flex items-center justify-center gap-3 p-4"><div class="id-card-box w-1/2 p-1 shadow-sm"><img src="${frontSrc}" class="w-full h-full object-contain ${filterClass}" style="${rotStyle}" /></div><div class="id-card-box w-1/2 p-1 shadow-sm"><img src="${backSrc}" class="w-full h-full object-contain ${filterClass}" style="${rotStyle}" /></div></div>`;
       } else if (activeLayout === '4-id' || activeLayout === '8-id') {
         const count = activeLayout === '4-id' ? 4 : 8;
-        const cells = Array.from({ length: count }, (_, i) => `
-          <div class="id-card-box p-1"><img src="${i % 2 === 0 ? frontSrc : backSrc}" class="w-full h-full object-contain ${filterClass}" style="${rotStyle}" /></div>
-        `).join('');
-        canvas.innerHTML = `<div class="w-full h-full grid grid-cols-2 gap-3 p-4 place-content-center">${cells}</div>`;
+        canvas.innerHTML = `<div class="w-full h-full grid grid-cols-2 gap-3 p-4 place-content-center">${Array.from({ length: count }, (_, i) => `<div class="id-card-box p-1"><img src="${i % 2 === 0 ? frontSrc : backSrc}" class="w-full h-full object-contain ${filterClass}" style="${rotStyle}" /></div>`).join('')}</div>`;
       } else if (activeLayout === '1-id') {
         canvas.innerHTML = `<div class="id-card-box w-[75%] p-2 shadow-sm"><img src="${frontSrc}" class="w-full h-full object-contain ${filterClass}" style="${rotStyle}" /></div>`;
       } else if (activeLayout === '2-per-page') {
-        canvas.innerHTML = `
-          <div class="w-full h-full flex flex-col gap-4 p-4">
-            <div class="flex-1 border border-dashed border-slate-200 rounded-lg p-2 flex items-center justify-center overflow-hidden">
-              <img src="${frontSrc}" class="max-w-full max-h-full object-contain ${filterClass}" style="${rotStyle}" />
-            </div>
-            <div class="flex-1 border border-dashed border-slate-200 rounded-lg p-2 flex items-center justify-center overflow-hidden">
-              <img src="${backSrc || frontSrc}" class="max-w-full max-h-full object-contain ${filterClass}" style="${rotStyle}" />
-            </div>
-          </div>
-        `;
+        canvas.innerHTML = `<div class="w-full h-full flex flex-col gap-4 p-4"><div class="flex-1 border border-dashed border-slate-200 rounded-lg p-2 flex items-center justify-center overflow-hidden"><img src="${frontSrc}" class="max-w-full max-h-full object-contain ${filterClass}" style="${rotStyle}" /></div><div class="flex-1 border border-dashed border-slate-200 rounded-lg p-2 flex items-center justify-center overflow-hidden"><img src="${backSrc}" class="max-w-full max-h-full object-contain ${filterClass}" style="${rotStyle}" /></div></div>`;
       } else {
-        canvas.innerHTML = `
-          <div class="w-full h-full flex items-center justify-center overflow-hidden">
-            <img src="${frontSrc}" class="max-w-full max-h-full object-contain mx-auto my-auto ${filterClass}" style="${rotStyle}" />
-          </div>
-        `;
+        canvas.innerHTML = `<div class="w-full h-full flex items-center justify-center overflow-hidden"><img src="${frontSrc}" class="max-w-full max-h-full object-contain mx-auto my-auto ${filterClass}" style="${rotStyle}" /></div>`;
       }
     }
 
     function printA4Now() {
       const srcCanvas = document.getElementById('a4-canvas');
       const printArea = document.getElementById('print-only-area');
-      if (!srcCanvas || !printArea) {
-        window.print();
-        return;
-      }
+      if (!srcCanvas || !printArea) return window.print();
       printArea.innerHTML = srcCanvas.innerHTML;
-      if (adminPrintMode === 'bw') {
-        printArea.classList.add('print-bw');
-      } else {
-        printArea.classList.remove('print-bw');
-      }
+      printArea.classList.toggle('print-bw', adminPrintMode === 'bw');
       window.print();
     }
 
     function setCustomerCategory(cat) {
       customerCategory = cat;
-      const allCats = ['image', 'pdf', 'id', 'word', 'excel', 'other'];
-      allCats.forEach(c => {
+      ['image', 'pdf', 'id', 'word', 'excel', 'other'].forEach(c => {
         const btn = document.getElementById(`cat-${c}`);
-        if (!btn) return;
-        if (c === cat) {
-          btn.className = 'cust-cat-btn p-2.5 rounded-2xl border-2 border-royal-600 bg-royal-50 text-royal-900 text-xs font-extrabold flex items-center gap-1.5 transition';
-        } else {
-          btn.className = 'cust-cat-btn p-2.5 rounded-2xl border-2 border-slate-200 bg-white text-slate-600 text-xs font-extrabold flex items-center gap-1.5 transition';
-        }
+        if (btn) btn.className = c === cat
+          ? 'cust-cat-btn p-2.5 rounded-2xl border-2 border-royal-600 bg-royal-50 text-royal-900 text-xs font-extrabold flex items-center gap-1.5 transition'
+          : 'cust-cat-btn p-2.5 rounded-2xl border-2 border-slate-200 bg-white text-slate-600 text-xs font-extrabold flex items-center gap-1.5 transition';
       });
-
-      // Restrict file picker to the selected category
-      const acceptMap = {
-        image: 'image/*',
-        id: 'image/*',
-        pdf: '.pdf,application/pdf',
-        word: '.doc,.docx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-        excel: '.xls,.xlsx,.csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-        other: '*/*'
-      };
-      const hintMap = {
-        image: 'फक्त Image फाइल्स (.jpg, .png, .webp)',
-        id: 'फक्त ID Card फोटो (Front + Back इमेज)',
-        pdf: 'फक्त PDF फाइल्स (.pdf)',
-        word: 'फक्त Word फाइल्स (.doc, .docx)',
-        excel: 'फक्त Excel फाइल्स (.xls, .xlsx, .csv)',
-        other: 'कोणत्याही मिक्स फाइल्स (Image, PDF, Doc, Excel)'
-      };
+      const acceptMap = { image: 'image/*', id: 'image/*', pdf: '.pdf,application/pdf', word: '.doc,.docx', excel: '.xls,.xlsx,.csv', other: '*/*' };
       const fileInput = document.getElementById('cust-file-input');
       if (fileInput) fileInput.setAttribute('accept', acceptMap[cat] || '*/*');
-      const labelEl = document.getElementById('selected-files-label');
-      if (labelEl && !stagedFiles.length) labelEl.textContent = hintMap[cat] || hintMap.other;
     }
 
     function setPagesPerSheet(n) {
@@ -1574,29 +1256,18 @@
 
     function updateBillAndRateDisplays() {
       const job = jobs.find(j => j.id === activeJobId);
-      const copies = parseInt(document.getElementById('copies-input')?.value, 10) || (job ? job.copies : 1) || 1;
-      const pages = job
-        ? (job.type === 'id'
-            ? Math.max(1, Math.ceil(job.files.length / 2))
-            : (job.type === 'pdf' && job.files.length ? Math.ceil(job.files.length / (job.pagesPerSheet || 1)) : 1))
-        : 1;
+      const copies = job ? (job.copies || 1) : 1;
+      const pages = job ? (job.type === 'id' ? Math.max(1, Math.ceil(job.files.length / 2)) : 1) : 1;
       const activeRate = adminPrintMode === 'color' ? colorRate : bwRate;
       const totalBill = copies * pages * activeRate;
-
       const billEl = document.getElementById('admin-bill-amount');
       if (billEl) billEl.textContent = `₹${totalBill} (${pages}×${copies}×₹${activeRate})`;
 
       let custSheets = 1;
       if (stagedFiles.length) {
-        if (customerCategory === 'id') {
-          // ID Card Front + Back prints on 1 single A4 sheet per pair
-          custSheets = Math.max(1, Math.ceil(stagedFiles.length / 2));
-        } else if (customerCategory === 'pdf') {
-          const rawPages = custSelectedPages.length || custTotalPdfPages || stagedFiles.length;
-          custSheets = Math.max(1, Math.ceil(rawPages / custPagesPerSheet));
-        } else {
-          custSheets = Math.max(1, Math.ceil(stagedFiles.length / custPagesPerSheet));
-        }
+        if (customerCategory === 'id') custSheets = Math.max(1, Math.ceil(stagedFiles.length / 2));
+        else if (customerCategory === 'pdf') custSheets = Math.max(1, Math.ceil((custSelectedPages.length || custTotalPdfPages || stagedFiles.length) / custPagesPerSheet));
+        else custSheets = Math.max(1, Math.ceil(stagedFiles.length / custPagesPerSheet));
       }
       const custRate = customerPrintMode === 'color' ? colorRate : bwRate;
       const custTotal = custSheets * custRate;
@@ -1606,66 +1277,34 @@
       if (custBillEl) custBillEl.textContent = `₹${custTotal} (${custSheets} शीट × ₹${custRate})`;
       if (custPayText) custPayText.textContent = `Pay ₹${custTotal} via GPay / PhonePe / Paytm`;
       if (custPayLink) custPayLink.href = buildUpiUrl(custTotal);
-
-      const custBwLbl = document.getElementById('cust-bw-rate-label');
-      const custColorLbl = document.getElementById('cust-color-rate-label');
-      if (custBwLbl) custBwLbl.textContent = `₹${bwRate} / पेज`;
-      if (custColorLbl) custColorLbl.textContent = `₹${colorRate} / पेज`;
-
-      const custCenterName = document.getElementById('cust-center-name-display');
-      const custCenterCode = document.getElementById('cust-center-code-display');
-      if (custCenterName) custCenterName.textContent = centerName;
-      if (custCenterCode) custCenterCode.textContent = centerCode;
-
-      const qrCenterTitle = document.getElementById('qr-center-title');
-      const qrCenterCodeEl = document.getElementById('qr-center-code');
-      if (qrCenterTitle) qrCenterTitle.textContent = centerName;
-      if (qrCenterCodeEl) qrCenterCodeEl.textContent = centerCode;
-      const headerBadge = document.getElementById('header-center-badge');
-      if (headerBadge) headerBadge.textContent = centerCode;
-      const admPayText = document.getElementById('admin-pay-btn-text');
-      if (admPayText) admPayText.textContent = `Pay ₹${totalBill} (UPI / QR)`;
+      if (document.getElementById('cust-bw-rate-label')) document.getElementById('cust-bw-rate-label').textContent = `₹${bwRate} / पेज`;
+      if (document.getElementById('cust-color-rate-label')) document.getElementById('cust-color-rate-label').textContent = `₹${colorRate} / पेज`;
+      if (document.getElementById('cust-center-name-display')) document.getElementById('cust-center-name-display').textContent = centerName;
+      if (document.getElementById('cust-center-code-display')) document.getElementById('cust-center-code-display').textContent = centerCode;
+      if (document.getElementById('qr-center-title')) document.getElementById('qr-center-title').textContent = centerName;
+      if (document.getElementById('qr-center-code')) document.getElementById('qr-center-code').textContent = centerCode;
+      if (document.getElementById('header-center-badge')) document.getElementById('header-center-badge').textContent = centerCode;
+      if (document.getElementById('admin-pay-btn-text')) document.getElementById('admin-pay-btn-text').textContent = `Pay ₹${totalBill} (UPI / QR)`;
     }
 
-    // ==================== UPI PAYMENT & VLE SETTINGS ====================
     function buildUpiUrl(amount) {
       const safeAmount = Number(amount) > 0 ? Number(amount).toFixed(2) : '0.00';
-      const pa = encodeURIComponent((vleUpiId || '9822000000@ybl').trim());
-      const pn = encodeURIComponent((vlePayeeName || centerName || 'Lotus Computer').trim());
-      const tn = encodeURIComponent(`Print Bill - ${centerCode}`);
-      return `upi://pay?pa=${pa}&pn=${pn}&am=${safeAmount}&cu=INR&tn=${tn}`;
+      return `upi://pay?pa=${encodeURIComponent((vleUpiId || '9822000000@ybl').trim())}&pn=${encodeURIComponent((vlePayeeName || centerName).trim())}&am=${safeAmount}&cu=INR&tn=${encodeURIComponent('Print Bill - ' + centerCode)}`;
     }
 
     function openUpiPayModal() {
       const job = jobs.find(j => j.id === activeJobId);
-      const copies = parseInt(document.getElementById('copies-input')?.value, 10) || (job ? job.copies : 1) || 1;
-      const pages = job ? (job.type === 'pdf' && job.files.length ? job.files.length : 1) : 1;
-      const activeRate = adminPrintMode === 'color' ? colorRate : bwRate;
-      const totalBill = copies * pages * activeRate;
+      const totalBill = (job ? (job.copies || 1) : 1) * (adminPrintMode === 'color' ? colorRate : bwRate);
       const upiUrl = buildUpiUrl(totalBill);
-
-      const modal = document.getElementById('upi-modal');
-      const amtEl = document.getElementById('upi-modal-amount');
-      const payeeEl = document.getElementById('upi-modal-payee');
-      const deepLink = document.getElementById('upi-modal-deep-link');
+      document.getElementById('upi-modal-amount').textContent = `₹${totalBill}`;
+      document.getElementById('upi-modal-payee').textContent = `${vlePayeeName || centerName} • ${vleUpiId}`;
+      document.getElementById('upi-modal-deep-link').href = upiUrl;
       const qrBox = document.getElementById('upi-modal-qr');
-
-      if (amtEl) amtEl.textContent = `₹${totalBill}`;
-      if (payeeEl) payeeEl.textContent = `${vlePayeeName || centerName} • ${vleUpiId}`;
-      if (deepLink) deepLink.href = upiUrl;
       if (qrBox && window.QRCode) {
         qrBox.innerHTML = '';
-        upiQrInstance = new QRCode(qrBox, {
-          text: upiUrl,
-          width: 180,
-          height: 180,
-          colorDark: '#065f46',
-          colorLight: '#ffffff',
-          correctLevel: QRCode.CorrectLevel.H
-        });
+        upiQrInstance = new QRCode(qrBox, { text: upiUrl, width: 180, height: 180, colorDark: '#065f46', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.H });
       }
-
-      if (modal) modal.classList.remove('hidden');
+      document.getElementById('upi-modal')?.classList.remove('hidden');
       lucide.createIcons();
     }
 
@@ -1674,7 +1313,6 @@
         showToast('कृपया आधी किमान एक फाइल निवडा!', 'error');
         return;
       }
-
       const btn = document.getElementById('cust-submit-btn');
       const btnText = document.getElementById('cust-submit-btn-text');
       if (btn) btn.disabled = true;
@@ -1685,13 +1323,8 @@
         const cloudFiles = [];
         for (const f of stagedFiles) {
           const dataUrl = await fileToCloudDataUrl(f);
-          cloudFiles.push({
-            name: f.name,
-            size: f.size || 0,
-            url: dataUrl || ''
-          });
+          cloudFiles.push({ name: f.name, size: f.size || 0, url: dataUrl || '' });
         }
-
         const now = Date.now();
         const newJob = {
           id: Math.floor(100 + Math.random() * 900),
@@ -1706,7 +1339,6 @@
           files: cloudFiles
         };
 
-        // Send to Cloud (Direct REST API + SDK fallback)
         const appId = window.__fbAppId || 'lotus-scan-to-print';
         const restUrl = `https://firestore.googleapis.com/v1/projects/lotus-scan-to-print/databases/(default)/documents/artifacts/${appId}/public/data/print_jobs`;
         const restPayload = {
@@ -1736,63 +1368,33 @@
           }
         };
 
-        let uploaded = false;
-        try {
-          const resp = await fetch(restUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(restPayload)
-          });
-          if (resp.ok) {
-            uploaded = true;
-          } else {
-            const errTxt = await resp.text();
-            throw new Error(`REST ${resp.status}: ${errTxt}`);
-          }
-        } catch (restErr) {
-          console.warn('REST upload fallback to SDK:', restErr);
-          if (window.__fbReady && window.__fbUser && window.__fbDb) {
-            const { collection, addDoc } = window.__fbFns;
-            const colRef = collection(window.__fbDb, 'artifacts', window.__fbAppId, 'public', 'data', 'print_jobs');
-            const uploadPromise = addDoc(colRef, newJob);
-            const timeoutPromise = new Promise((_, reject) =>
-              setTimeout(() => reject(new Error('Timeout: Firestore Rules तपासा.')), 8000)
-            );
-            await Promise.race([uploadPromise, timeoutPromise]);
-            uploaded = true;
-          } else {
-            showToast('क्लाउडवर पाठवताना त्रुटी आली: ' + (restErr.message || 'Firestore Rules तपासा'), 'error');
-            return;
-          }
+        const resp = await fetch(restUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(restPayload)
+        });
+        if (!resp.ok) {
+          const errTxt = await resp.text();
+          throw new Error(`REST ${resp.status}: ${errTxt}`);
         }
 
         jobs.unshift(newJob);
         activeJobId = newJob.id;
         playChime();
-
-        stagedFiles = [];
-        custTotalPdfPages = 0;
-        custSelectedPages = [];
-        custPagesPerSheet = 1;
-        setPagesPerSheet(1);
-        renderCustomerPreview();
-        updateBillAndRateDisplays();
+        stagedFiles = []; custTotalPdfPages = 0; custSelectedPages = []; custPagesPerSheet = 1;
+        setPagesPerSheet(1); renderCustomerPreview(); updateBillAndRateDisplays();
 
         if (isCustomerStandalone) {
-          const tokenEl = document.getElementById('cust-success-token');
-          if (tokenEl) tokenEl.textContent = `#${newJob.id}`;
-          const formWrap = document.querySelector('#view-customer .p-5');
-          const successEl = document.getElementById('cust-success-screen');
-          if (formWrap) formWrap.classList.add('hidden');
-          if (successEl) successEl.classList.remove('hidden');
+          document.getElementById('cust-success-token').textContent = `#${newJob.id}`;
+          document.querySelector('#view-customer .p-5')?.classList.add('hidden');
+          document.getElementById('cust-success-screen')?.classList.remove('hidden');
         } else {
           showToast(`नवीन जॉब #${newJob.id} इनबॉक्समध्ये आला आहे!`, 'success');
-          switchTab('admin');
-          selectJob(newJob.id);
+          switchTab('admin'); selectJob(newJob.id);
         }
       } catch (e) {
         console.error('Submit error:', e);
-        showToast('प्रिंट पाठवताना अडचण आली: ' + (e.message || ''), 'error');
+        showToast('त्रुटी: ' + (e.message || 'Firestore Rules तपासा'), 'error');
       } finally {
         if (btn) btn.disabled = false;
         if (btnText) btnText.textContent = 'प्रिंटसाठी पाठवा (Send to Shop PC)';
@@ -1800,23 +1402,14 @@
     }
 
     function resetCustomerForm() {
-      const formWrap = document.querySelector('#view-customer .p-5');
-      const successEl = document.getElementById('cust-success-screen');
-      if (formWrap) formWrap.classList.remove('hidden');
-      if (successEl) successEl.classList.add('hidden');
-      const nameEl = document.getElementById('cust-name');
-      if (nameEl) nameEl.value = '';
-      const fileEl = document.getElementById('cust-file-input');
-      if (fileEl) fileEl.value = '';
-      const labelEl = document.getElementById('selected-files-label');
-      if (labelEl) labelEl.textContent = 'JPG, PNG, PDF, DOC/DOCX (एकापेक्षा जास्त चालतील)';
-      const pdfBox = document.getElementById('cust-pdf-pages-box');
-      if (pdfBox) pdfBox.classList.add('hidden');
-      stagedFiles = [];
-      custTotalPdfPages = 0;
-      custSelectedPages = [];
-      renderCustomerPreview();
-      updateBillAndRateDisplays();
+      document.querySelector('#view-customer .p-5')?.classList.remove('hidden');
+      document.getElementById('cust-success-screen')?.classList.add('hidden');
+      const nameEl = document.getElementById('cust-name'); if (nameEl) nameEl.value = '';
+      const fileEl = document.getElementById('cust-file-input'); if (fileEl) fileEl.value = '';
+      const labelEl = document.getElementById('selected-files-label'); if (labelEl) labelEl.textContent = 'फक्त Image फाइल्स (.jpg, .png, .webp)';
+      document.getElementById('cust-pdf-pages-box')?.classList.add('hidden');
+      stagedFiles = []; custTotalPdfPages = 0; custSelectedPages = [];
+      renderCustomerPreview(); updateBillAndRateDisplays();
     }
 
     function renderCustomerPageChips() {
@@ -1832,51 +1425,28 @@
     }
 
     function toggleCustomerPage(p) {
-      if (custSelectedPages.includes(p)) {
-        if (custSelectedPages.length > 1) custSelectedPages = custSelectedPages.filter(x => x !== p);
-      } else {
-        custSelectedPages.push(p);
-        custSelectedPages.sort((a, b) => a - b);
-      }
-      renderCustomerPageChips();
-      updateBillAndRateDisplays();
+      if (custSelectedPages.includes(p)) { if (custSelectedPages.length > 1) custSelectedPages = custSelectedPages.filter(x => x !== p); }
+      else { custSelectedPages.push(p); custSelectedPages.sort((a, b) => a - b); }
+      renderCustomerPageChips(); updateBillAndRateDisplays();
     }
 
     function applyCustomerPageRange() {
       const raw = (document.getElementById('cust-page-range')?.value || '').trim();
-      if (!raw) {
-        custSelectedPages = Array.from({ length: custTotalPdfPages }, (_, i) => i + 1);
-      } else {
+      if (!raw) custSelectedPages = Array.from({ length: custTotalPdfPages }, (_, i) => i + 1);
+      else {
         const set = new Set();
         raw.split(',').forEach(part => {
           const range = part.trim().split('-').map(n => parseInt(n, 10));
-          if (range.length === 1 && !isNaN(range[0]) && range[0] >= 1 && range[0] <= custTotalPdfPages) {
-            set.add(range[0]);
-          } else if (range.length === 2 && !isNaN(range[0]) && !isNaN(range[1])) {
-            for (let i = Math.max(1, range[0]); i <= Math.min(custTotalPdfPages, range[1]); i++) set.add(i);
-          }
+          if (range.length === 1 && !isNaN(range[0]) && range[0] >= 1 && range[0] <= custTotalPdfPages) set.add(range[0]);
+          else if (range.length === 2 && !isNaN(range[0]) && !isNaN(range[1])) { for (let i = Math.max(1, range[0]); i <= Math.min(custTotalPdfPages, range[1]); i++) set.add(i); }
         });
         if (set.size > 0) custSelectedPages = Array.from(set).sort((a, b) => a - b);
       }
-      renderCustomerPageChips();
-      updateBillAndRateDisplays();
+      renderCustomerPageChips(); updateBillAndRateDisplays();
     }
 
-    function selectAllCustomerPages() {
-      const rangeEl = document.getElementById('cust-page-range');
-      if (rangeEl) rangeEl.value = '';
-      custSelectedPages = Array.from({ length: custTotalPdfPages }, (_, i) => i + 1);
-      renderCustomerPageChips();
-      updateBillAndRateDisplays();
-    }
-
-    function selectFirstCustomerPage() {
-      const rangeEl = document.getElementById('cust-page-range');
-      if (rangeEl) rangeEl.value = '1';
-      custSelectedPages = custTotalPdfPages > 0 ? [1] : [];
-      renderCustomerPageChips();
-      updateBillAndRateDisplays();
-    }
+    function selectAllCustomerPages() { const el = document.getElementById('cust-page-range'); if (el) el.value = ''; custSelectedPages = Array.from({ length: custTotalPdfPages }, (_, i) => i + 1); renderCustomerPageChips(); updateBillAndRateDisplays(); }
+    function selectFirstCustomerPage() { const el = document.getElementById('cust-page-range'); if (el) el.value = '1'; custSelectedPages = custTotalPdfPages > 0 ? [1] : []; renderCustomerPageChips(); updateBillAndRateDisplays(); }
 
     function renderQrCode() {
       const box = document.getElementById('qr-code-box');
@@ -1885,14 +1455,7 @@
       const linkEl = document.getElementById('qr-share-link');
       if (linkEl) linkEl.value = url;
       box.innerHTML = '';
-      qrInstance = new QRCode(box, {
-        text: url,
-        width: 220,
-        height: 220,
-        colorDark: '#4c1d95',
-        colorLight: '#ffffff',
-        correctLevel: QRCode.CorrectLevel.H
-      });
+      qrInstance = new QRCode(box, { text: url, width: 220, height: 220, colorDark: '#4c1d95', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.H });
     }
 
     function renderControlStates() {
@@ -1907,38 +1470,24 @@
           admBw.className = 'py-2.5 px-2.5 rounded-xl border-2 border-slate-200 bg-white text-slate-600 text-xs font-extrabold flex items-center justify-center gap-1.5 transition hover:border-slate-400';
         }
       }
-
       document.querySelectorAll('.layout-btn').forEach(btn => {
-        const isFull = btn.dataset.layout === 'full';
-        const base = `${isFull ? 'col-span-2 ' : ''}py-2 px-2 rounded-xl border text-[11px] font-bold transition `;
-        if (btn.dataset.layout === activeLayout) {
-          btn.className = base + 'border-royal-600 bg-royal-600 text-white shadow-sm';
-        } else {
-          btn.className = base + 'border-slate-200 bg-white text-slate-700 hover:border-royal-300';
-        }
+        const base = `${btn.dataset.layout === 'full' ? 'col-span-2 ' : ''}py-2 px-2 rounded-xl border text-[11px] font-bold transition `;
+        btn.className = base + (btn.dataset.layout === activeLayout ? 'border-royal-600 bg-royal-600 text-white shadow-sm' : 'border-slate-200 bg-white text-slate-700 hover:border-royal-300');
       });
-
       document.querySelectorAll('.filter-btn').forEach(btn => {
         const base = 'py-1.5 px-2 rounded-xl border text-[11px] font-bold transition ';
-        if (btn.dataset.filter === activeFilter) {
-          btn.className = base + 'border-slate-800 bg-slate-800 text-white shadow-sm';
-        } else {
-          btn.className = base + 'border-slate-200 bg-white text-slate-700 hover:border-slate-400';
-        }
+        btn.className = base + (btn.dataset.filter === activeFilter ? 'border-slate-800 bg-slate-800 text-white shadow-sm' : 'border-slate-200 bg-white text-slate-700 hover:border-slate-400');
       });
-
       updateBillAndRateDisplays();
     }
 
-    // Initialize on load
     window.addEventListener('DOMContentLoaded', () => {
       const params = new URLSearchParams(window.location.search);
       const urlCenter = params.get('center');
       if (urlCenter) {
         isCustomerStandalone = true;
         centerCode = urlCenter;
-        const header = document.getElementById('main-header');
-        if (header) header.classList.add('hidden');
+        document.getElementById('main-header')?.classList.add('hidden');
         ['admin', 'qr', 'agent'].forEach(t => document.getElementById(`view-${t}`)?.classList.add('hidden'));
         document.getElementById('view-customer')?.classList.remove('hidden');
       }
@@ -1946,7 +1495,7 @@
       renderControlStates();
       renderA4Canvas();
       lucide.createIcons();
-      if (window.__fbReady && typeof window.startRealtimeInboxListener === 'function') {
+      if (typeof window.startRealtimeInboxListener === 'function') {
         window.startRealtimeInboxListener();
       }
     });
