@@ -191,7 +191,9 @@
           <button onclick="setInboxFilter('image')" data-filter="image" class="inbox-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200">Image</button>
           <button onclick="setInboxFilter('id')" data-filter="id" class="inbox-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200">ID Card</button>
           <button onclick="setInboxFilter('pdf')" data-filter="pdf" class="inbox-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200">PDF</button>
-          <button onclick="setInboxFilter('word')" data-filter="word" class="inbox-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200">Word</button>
+          <button onclick="setInboxFilter('word')" data-filter="word" class="inbox-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200">Doc</button>
+          <button onclick="setInboxFilter('excel')" data-filter="excel" class="inbox-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200">Excel</button>
+          <button onclick="setInboxFilter('other')" data-filter="other" class="inbox-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200">Other</button>
         </div>
       </div>
 
@@ -346,40 +348,40 @@
           <span id="cust-center-code-display" class="font-mono font-extrabold text-[10px] px-2 py-0.5 rounded-full bg-royal-700 text-white shrink-0">VLE-LOTUS01</span>
         </div>
 
-        <!-- Customer Name -->
-        <div>
-          <label for="cust-name" class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-1.5">तुमचे नाव (पर्यायी)</label>
-          <input id="cust-name" type="text" placeholder="उदा. राहुल पाटील" class="w-full px-4 py-2.5 rounded-2xl border border-slate-300 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-royal-500" />
-        </div>
-
-        <!-- 4 Category Cards -->
+        <!-- 6 Category Cards -->
         <div>
           <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2">फाइल प्रकार निवडा</label>
-          <div class="grid grid-cols-2 gap-2.5">
-            <button type="button" onclick="setCustomerCategory('image')" id="cat-image" class="cust-cat-btn p-3 rounded-2xl border-2 border-royal-600 bg-royal-50 text-royal-900 text-xs font-extrabold flex items-center gap-2 transition">
-              <i data-lucide="image" class="w-4 h-4 text-royal-600"></i> 1. Photo
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            <button type="button" onclick="setCustomerCategory('image')" id="cat-image" class="cust-cat-btn p-2.5 rounded-2xl border-2 border-royal-600 bg-royal-50 text-royal-900 text-xs font-extrabold flex items-center gap-1.5 transition">
+              <i data-lucide="image" class="w-4 h-4 text-royal-600 shrink-0"></i> <span class="truncate">1. Image</span>
             </button>
-            <button type="button" onclick="setCustomerCategory('pdf')" id="cat-pdf" class="cust-cat-btn p-3 rounded-2xl border-2 border-slate-200 bg-white text-slate-600 text-xs font-extrabold flex items-center gap-2 transition">
-              <i data-lucide="file-text" class="w-4 h-4 text-rose-600"></i> 2. PDF
+            <button type="button" onclick="setCustomerCategory('pdf')" id="cat-pdf" class="cust-cat-btn p-2.5 rounded-2xl border-2 border-slate-200 bg-white text-slate-600 text-xs font-extrabold flex items-center gap-1.5 transition">
+              <i data-lucide="file-text" class="w-4 h-4 text-rose-600 shrink-0"></i> <span class="truncate">2. PDF</span>
             </button>
-            <button type="button" onclick="setCustomerCategory('id')" id="cat-id" class="cust-cat-btn p-3 rounded-2xl border-2 border-slate-200 bg-white text-slate-600 text-xs font-extrabold flex items-center gap-2 transition">
-              <i data-lucide="credit-card" class="w-4 h-4 text-amber-600"></i> 3. ID Card (F+B)
+            <button type="button" onclick="setCustomerCategory('id')" id="cat-id" class="cust-cat-btn p-2.5 rounded-2xl border-2 border-slate-200 bg-white text-slate-600 text-xs font-extrabold flex items-center gap-1.5 transition">
+              <i data-lucide="credit-card" class="w-4 h-4 text-amber-600 shrink-0"></i> <span class="truncate">3. ID Card</span>
             </button>
-            <button type="button" onclick="setCustomerCategory('word')" id="cat-word" class="cust-cat-btn p-3 rounded-2xl border-2 border-slate-200 bg-white text-slate-600 text-xs font-extrabold flex items-center gap-2 transition">
-              <i data-lucide="file-type" class="w-4 h-4 text-blue-600"></i> 4. Doc (.docx)
+            <button type="button" onclick="setCustomerCategory('word')" id="cat-word" class="cust-cat-btn p-2.5 rounded-2xl border-2 border-slate-200 bg-white text-slate-600 text-xs font-extrabold flex items-center gap-1.5 transition">
+              <i data-lucide="file-type" class="w-4 h-4 text-blue-600 shrink-0"></i> <span class="truncate">4. Doc</span>
+            </button>
+            <button type="button" onclick="setCustomerCategory('excel')" id="cat-excel" class="cust-cat-btn p-2.5 rounded-2xl border-2 border-slate-200 bg-white text-slate-600 text-xs font-extrabold flex items-center gap-1.5 transition">
+              <i data-lucide="sheet" class="w-4 h-4 text-emerald-600 shrink-0"></i> <span class="truncate">5. Excel</span>
+            </button>
+            <button type="button" onclick="setCustomerCategory('other')" id="cat-other" class="cust-cat-btn p-2.5 rounded-2xl border-2 border-slate-200 bg-white text-slate-600 text-xs font-extrabold flex items-center gap-1.5 transition">
+              <i data-lucide="folder-plus" class="w-4 h-4 text-purple-600 shrink-0"></i> <span class="truncate">6. Other</span>
             </button>
           </div>
         </div>
 
         <!-- File Input Dropzone -->
         <div class="border-2 border-dashed border-royal-300 bg-royal-50/40 rounded-2xl p-4 text-center space-y-2">
-          <input id="cust-file-input" type="file" multiple accept="image/*,.pdf,.doc,.docx" onchange="handleMultiFileSelect(event)" class="hidden" />
+          <input id="cust-file-input" type="file" multiple accept="image/*" onchange="handleMultiFileSelect(event)" class="hidden" />
           <label for="cust-file-input" class="cursor-pointer flex flex-col items-center gap-1.5">
             <div class="w-11 h-11 rounded-2xl bg-royal-100 text-royal-700 flex items-center justify-center">
               <i data-lucide="upload-cloud" class="w-6 h-6"></i>
             </div>
             <span class="text-xs font-extrabold text-royal-900">येथे क्लिक करून फाइल निवडा</span>
-            <span id="selected-files-label" class="text-[11px] font-medium text-slate-500">JPG, PNG, PDF, DOC/DOCX (एकापेक्षा जास्त चालतील)</span>
+            <span id="selected-files-label" class="text-[11px] font-medium text-slate-500">फक्त Image फाइल्स (.jpg, .png, .webp)</span>
           </label>
         </div>
 
@@ -399,37 +401,37 @@
           </div>
           <div id="cust-page-chips" class="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto pt-0.5">
             <!-- Populated by JS -->
-          </div>
-          <p class="text-[10px] font-medium text-rose-700">ज्या पानावर क्लिक कराल ते पान प्रिंटमधून निघून जाईल / परत जोडता येईल.</p>
-        </div>
-
-        <!-- Customer Live Print Preview Box -->
-        <div id="cust-preview-box" class="hidden p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-extrabold text-slate-800 flex items-center gap-1.5">
-              <i data-lucide="eye" class="w-4 h-4 text-royal-600"></i>
-              प्रिंट प्रिव्ह्यू (Print Preview)
-            </span>
-            <span id="cust-preview-count" class="text-[10px] font-extrabold text-royal-700 bg-royal-100 px-2 py-0.5 rounded-full">0 files</span>
-          </div>
-          <div id="cust-preview-grid" class="grid grid-cols-2 gap-2.5 max-h-64 overflow-y-auto">
-            <!-- Populated by JS -->
-          </div>
-        </div>
-
-        <!-- Pages Per Sheet (For PDF / Multi-page saving) -->
-        <div id="cust-pages-per-sheet-box" class="p-3 rounded-2xl bg-indigo-50 border border-indigo-200 space-y-2">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-extrabold text-indigo-900 flex items-center gap-1.5">
+        <!-- Pages Per Sheet Dropdown (For PDF / Multi-page saving) -->
+        <div id="cust-pages-per-sheet-box" class="p-3 rounded-2xl bg-indigo-50 border border-indigo-200 flex items-center justify-between gap-3">
+          <div>
+            <label for="cust-pps-select" class="text-xs font-extrabold text-indigo-900 flex items-center gap-1.5">
               <i data-lucide="layout-grid" class="w-3.5 h-3.5 text-indigo-600"></i>
-              एका पानावर किती Pages? (Sheets)
-            </span>
-            <span class="text-[10px] font-bold text-indigo-700">1 शीट = 1 फी</span>
+              एका पानावर किती Pages?
+            </label>
+            <p class="text-[10px] font-bold text-indigo-700 mt-0.5">1 A4 शीट = 1 प्रिंट फी</p>
           </div>
-          <div class="grid grid-cols-3 gap-1.5">
-            <button type="button" onclick="setPagesPerSheet(1)" id="pps-1" class="pps-btn py-1.5 rounded-xl border-2 border-indigo-600 bg-indigo-600 text-white text-[11px] font-extrabold transition">1 Page</button>
-            <button type="button" onclick="setPagesPerSheet(2)" id="pps-2" class="pps-btn py-1.5 rounded-xl border-2 border-indigo-200 bg-white text-indigo-800 text-[11px] font-extrabold transition hover:border-indigo-400">2 per Sheet</button>
-            <button type="button" onclick="setPagesPerSheet(4)" id="pps-4" class="pps-btn py-1.5 rounded-xl border-2 border-indigo-200 bg-white text-indigo-800 text-[11px] font-extrabold transition hover:border-indigo-400">4 per Sheet</button>
+          <select id="cust-pps-select" onchange="setPagesPerSheet(parseInt(this.value, 10))" class="px-3 py-2 rounded-xl border-2 border-indigo-300 bg-white text-indigo-900 text-xs font-extrabold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="1">1 Page / Sheet</option>
+            <option value="2">2 Pages / Sheet</option>
+            <option value="4">4 Pages / Sheet</option>
+            <option value="6">6 Pages / Sheet</option>
+            <option value="8">8 Pages / Sheet</option>
+            <option value="16">16 Pages / Sheet</option>
+          </select>
+        </div>
+
+        <!-- Customer Print Mode (Black & White vs Color) -->
+        <div>
+          <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2">प्रिंट प्रकार निवडा (B&W / Color)</label>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button type="button" id="cust-mode-bw" onclick="setCustomerPrintMode('bw')" class="p-3.5 rounded-2xl border-2 border-slate-800 bg-slate-800 text-white font-extrabold text-xs sm:text-sm flex flex-col items-center gap-1 transition shadow-md">
+              <span class="flex items-center gap-1.5"><i data-lucide="contrast" class="w-4 h-4"></i> Black & White</span>
+              <span id="cust-bw-rate-label" class="text-[10px] font-bold opacity-85">₹2 / पेज</span>
+            </button>
+            <button type="button" id="cust-mode-color" onclick="setCustomerPrintMode('color')" class="p-3.5 rounded-2xl border-2 border-slate-200 bg-white text-slate-700 font-extrabold text-xs sm:text-sm flex flex-col items-center gap-1 transition hover:border-royal-300">
+              <span class="flex items-center gap-1.5"><i data-lucide="sparkles" class="w-4 h-4"></i> Color Print</span>
+              <span id="cust-color-rate-label" class="text-[10px] font-bold opacity-85">₹10 / पेज</span>
+            </button>
           </div>
         </div>
 
@@ -826,7 +828,9 @@
         id: 'bg-amber-100 text-amber-800',
         image: 'bg-royal-100 text-royal-800',
         pdf: 'bg-rose-100 text-rose-800',
-        word: 'bg-blue-100 text-blue-800'
+        word: 'bg-blue-100 text-blue-800',
+        excel: 'bg-emerald-100 text-emerald-800',
+        other: 'bg-purple-100 text-purple-800'
       };
 
       list.innerHTML = filtered.map(job => {
@@ -931,6 +935,42 @@
       const job = jobs.find(j => j.id === activeJobId);
       if (job) job.copies = next;
       renderInbox();
+      updateBillAndRateDisplays();
+    }
+
+    function renderControlStates() {
+      const admBw = document.getElementById('admin-mode-bw');
+      const admColor = document.getElementById('admin-mode-color');
+      if (admBw && admColor) {
+        if (adminPrintMode === 'bw') {
+          admBw.className = 'py-2.5 px-2.5 rounded-xl border-2 border-slate-800 bg-slate-800 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition shadow-sm';
+          admColor.className = 'py-2.5 px-2.5 rounded-xl border-2 border-slate-200 bg-white text-slate-600 text-xs font-extrabold flex items-center justify-center gap-1.5 transition hover:border-royal-300';
+        } else {
+          admColor.className = 'py-2.5 px-2.5 rounded-xl border-2 border-transparent bg-gradient-to-r from-pink-500 via-royal-600 to-indigo-500 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition shadow-sm';
+          admBw.className = 'py-2.5 px-2.5 rounded-xl border-2 border-slate-200 bg-white text-slate-600 text-xs font-extrabold flex items-center justify-center gap-1.5 transition hover:border-slate-400';
+        }
+      }
+
+      document.querySelectorAll('.layout-btn').forEach(btn => {
+        if (btn.dataset.layout === activeLayout) {
+          btn.classList.add('border-royal-600', 'bg-royal-50', 'text-royal-800');
+          btn.classList.remove('border-slate-200', 'text-slate-700');
+        } else {
+          btn.classList.remove('border-royal-600', 'bg-royal-50', 'text-royal-800');
+          btn.classList.add('border-slate-200', 'text-slate-700');
+        }
+      });
+
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        if (btn.dataset.filter === activeFilter) {
+          btn.classList.add('border-royal-600', 'bg-royal-50', 'text-royal-800');
+          btn.classList.remove('border-slate-200', 'text-slate-700');
+        } else {
+          btn.classList.remove('border-royal-600', 'bg-royal-50', 'text-royal-800');
+          btn.classList.add('border-slate-200', 'text-slate-700');
+        }
+      });
+
       updateBillAndRateDisplays();
     }
 
@@ -1090,50 +1130,44 @@
 
     function setCustomerCategory(cat) {
       customerCategory = cat;
-      ['image', 'pdf', 'id', 'word'].forEach(c => {
+      const allCats = ['image', 'pdf', 'id', 'word', 'excel', 'other'];
+      allCats.forEach(c => {
         const btn = document.getElementById(`cat-${c}`);
         if (!btn) return;
         if (c === cat) {
-          btn.className = 'cust-cat-btn p-3 rounded-2xl border-2 border-royal-600 bg-royal-50 text-royal-900 text-xs font-extrabold flex items-center gap-2 transition';
+          btn.className = 'cust-cat-btn p-2.5 rounded-2xl border-2 border-royal-600 bg-royal-50 text-royal-900 text-xs font-extrabold flex items-center gap-1.5 transition';
         } else {
-          btn.className = 'cust-cat-btn p-3 rounded-2xl border-2 border-slate-200 bg-white text-slate-600 text-xs font-extrabold flex items-center gap-2 transition';
+          btn.className = 'cust-cat-btn p-2.5 rounded-2xl border-2 border-slate-200 bg-white text-slate-600 text-xs font-extrabold flex items-center gap-1.5 transition';
         }
       });
+
+      // Restrict file picker to the selected category
+      const acceptMap = {
+        image: 'image/*',
+        id: 'image/*',
+        pdf: '.pdf,application/pdf',
+        word: '.doc,.docx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        excel: '.xls,.xlsx,.csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        other: '*/*'
+      };
+      const hintMap = {
+        image: 'फक्त Image फाइल्स (.jpg, .png, .webp)',
+        id: 'फक्त ID Card फोटो (Front + Back इमेज)',
+        pdf: 'फक्त PDF फाइल्स (.pdf)',
+        word: 'फक्त Word फाइल्स (.doc, .docx)',
+        excel: 'फक्त Excel फाइल्स (.xls, .xlsx, .csv)',
+        other: 'कोणत्याही मिक्स फाइल्स (Image, PDF, Doc, Excel)'
+      };
+      const fileInput = document.getElementById('cust-file-input');
+      if (fileInput) fileInput.setAttribute('accept', acceptMap[cat] || '*/*');
+      const labelEl = document.getElementById('selected-files-label');
+      if (labelEl && !stagedFiles.length) labelEl.textContent = hintMap[cat] || hintMap.other;
     }
 
-    function renderControlStates() {
-      document.querySelectorAll('.layout-btn').forEach(btn => {
-        if (btn.dataset.layout === activeLayout) {
-          btn.classList.add('border-royal-600', 'bg-royal-50', 'text-royal-800');
-          btn.classList.remove('border-slate-200', 'text-slate-700');
-        } else {
-          btn.classList.remove('border-royal-600', 'bg-royal-50', 'text-royal-800');
-          btn.classList.add('border-slate-200', 'text-slate-700');
-        }
-      });
-
-      document.querySelectorAll('.filter-btn').forEach(btn => {
-        if (btn.dataset.filter === activeFilter) {
-          btn.classList.add('border-royal-600', 'bg-royal-50', 'text-royal-800');
-          btn.classList.remove('border-slate-200', 'text-slate-700');
-        } else {
-          btn.classList.remove('border-royal-600', 'bg-royal-50', 'text-royal-800');
-          btn.classList.add('border-slate-200', 'text-slate-700');
-        }
-      });
-
-      const admBw = document.getElementById('admin-mode-bw');
-      const admColor = document.getElementById('admin-mode-color');
-      if (admBw && admColor) {
-        if (adminPrintMode === 'bw') {
-          admBw.className = 'py-2.5 px-2.5 rounded-xl border-2 border-slate-800 bg-slate-800 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition shadow-sm';
-          admColor.className = 'py-2.5 px-2.5 rounded-xl border-2 border-slate-200 bg-white text-slate-600 text-xs font-extrabold flex items-center justify-center gap-1.5 transition hover:border-royal-300';
-        } else {
-          admColor.className = 'py-2.5 px-2.5 rounded-xl border-2 border-transparent bg-gradient-to-r from-pink-500 via-royal-600 to-indigo-500 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition shadow-sm';
-          admBw.className = 'py-2.5 px-2.5 rounded-xl border-2 border-slate-200 bg-white text-slate-600 text-xs font-extrabold flex items-center justify-center gap-1.5 transition hover:border-slate-400';
-        }
-      }
-
+    function setPagesPerSheet(n) {
+      custPagesPerSheet = Number(n) || 1;
+      const selectEl = document.getElementById('cust-pps-select');
+      if (selectEl) selectEl.value = String(custPagesPerSheet);
       updateBillAndRateDisplays();
     }
 
